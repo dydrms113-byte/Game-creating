@@ -1,0 +1,65 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import sys,subprocess
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ t=b.new_page(viewport={'width':1440,'height':810})
+ errors=[]
+ t.on('pageerror',lambda e:errors.append(str(e)))
+ t.set_content(Path('index.html').read_text())
+ t.wait_for_timeout(300)
+ t.evaluate('''()=>{
+ for(let h of D.heroes){
+ goal=h.id;stock=6;refresh()
+ for(let k=0;k<3;k++){
+ $('nav').children[k].click()
+ canvas.dispatchEvent(new MouseEvent('click',{clientX:D.slots[k][0],clientY:D.slots[k][1]}))
+ }
+ $('nav').children[3].click()
+ if(stock||units.length!==1||selected.h!==h)throw Error(h.name)
+ $('#return').click()
+ }
+ stock=0;refresh()
+ }''')
+ t.evaluate('''()=>{
+ for(let k=0;k<5;k++)$('#hire').click()
+ function put(i,j){$('#troops').children[i].click();canvas.dispatchEvent(new MouseEvent('click',{clientX:D.slots[j][0],clientY:D.slots[j][1]}))}
+ for(let [g,j] of [[20,20],[0,12],[3,18]]){
+ goal=g;refresh()
+ for(let [k,e] of D.heroes[g].elites.entries()){
+ D.pairs[e].forEach((id,n)=>put(id,k===0&&n===0?j:1+k*2+n));$('nav').children[k].click()
+ }
+ $('nav').children[3].click()
+ }
+ put(1,17);put(5,21);$('#go').click()
+ for(let i=0;i<265;i++)tick(.025)
+ selected=units[0];refresh();$('#skill').click();for(let i=0;i<21;i++)tick(.025);paused=true;draw()
+ }''')
+ assert t.evaluate('[units.map(u=>u.name),hp,wave,stock]')==[['프랑켄슈타인','이순신','관우','궁수','기술공'],20,1,0]
+ if '--video' in sys.argv:
+  t.evaluate('()=>{while(playing)tick(.025);paused=false;refresh();$("#go").click();for(let i=0;i<225;i++)tick(.025);paused=true}')
+  enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart','combat.mp4'],stdin=subprocess.PIPE)
+  for i in range(240):
+   t.evaluate('()=>{tick(1/48);tick(1/48);draw()}')
+   if i==90:t.screenshot(path='battle.png')
+   enc.stdin.write(t.screenshot(type='jpeg',quality=90))
+  enc.stdin.close()
+  assert enc.wait()==0
+ print(t.evaluate('[units.map(u=>u.name),hp,wave,stock]'))
+ print(t.evaluate('''()=>{let out=[];paused=false;refresh();for(let j=0;j<10&&!over;j++){if(!playing){
+ if(wave===5||wave===7||wave===8){
+ for(let i=0;i<3;i++)$('#hire').click()
+ for(let k=0;k<2;k++){
+ goal=[1,10,19,5,6,2][units.length-5];refresh()
+ for(let m=0;m<3;m++){
+ let pos=m===0?D.slots[[5,19,22,13,14,8][units.length-5]]:D.slots[m]
+ $('nav').children[m].click();canvas.dispatchEvent(new MouseEvent('click',{clientX:pos[0],clientY:pos[1]}))
+ }
+ $('nav').children[3].click()
+ }
+ }
+ $('#go').click()
+ }for(let i=0;i<3000&&playing&&!over;i++){tick(.025);if(wave>=8&&count===0&&i%16===0){let caster=units.find(u=>u.h&&u.cd<=0);if(caster)ultimate(caster)}}out.push([wave,hp,gold])}return out}'''))
+ assert t.evaluate('over&&hp>0&&wave===10')
+ assert not errors, errors
+ b.close()
