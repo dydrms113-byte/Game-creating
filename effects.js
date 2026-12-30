@@ -61,18 +61,24 @@ function damageNumber(e,d){
 }
 function combatText(){
  const occupied=[]
+ const top=camera.y-287/camera.zoom
+ const busy=fx.some(f=>f.finale&&time>=f.start)
  const scale=Math.sqrt(camera.zoom)
- for(const f of fx){
+ for(const f of [...fx].sort((a,b)=>Number(!!a.number)-Number(!!b.number))){
  if(!(f.sigil||f.number||f.text)||time<f.start)continue
  const k=(time-f.start)/f.dur
  const msg=f.number?String(Math.round(f.value)):f.text
  const size=(f.number?16:f.sigil?22:17)/scale
  const x=f.pos[0],width=msg.length*size/2
  let y=f.pos[1]-(f.finale?112:f.sigil?89:f.number?34:56)-k*21
- for(let j=0;j<5&&occupied.some(b=>Math.abs(b.x-x)<b.width+width&&Math.abs(b.y-y)<size+3);j++)y-=size+4
+ if(f.number&&(x<camera.x-715/camera.zoom+width||x>camera.x+715/camera.zoom-width||busy&&k>.68))continue
+ y=Math.max(top+size,y)
+ const overlap=()=>occupied.some(b=>Math.abs(b.x-x)<b.width+width&&Math.abs(b.y-y)<size+3)
+ for(let j=0;j<4&&overlap()&&y>top+2*size+4;j++)y-=size+4
+ if(f.number&&overlap())continue
  occupied.push({x,y,width})
  c.save();c.globalAlpha=Math.min(1,(1-k)*3)
- label(x,Math.max(camera.y-291/camera.zoom+size+3,y),msg,f.number?'#ffed9f':f.color,size)
+ label(x,y,msg,f.number?'#ffed9f':f.color,size)
  c.restore()
  }
 }

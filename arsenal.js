@@ -73,7 +73,8 @@ function triggerFinale(f){
  hit(e,d,f.color)
  if(n++<10)flare(elements[f.kind],center(e),48,.27,f.face,.019*n)
  }
- boom(true)
+ playHit(f.kind,f.pos[0],.53,true)
+ playHit('quake',f.pos[0],.52,true)
 }
 function flare(art,pos,width,dur,face=1,delay=0){
  fx.push({flare:true,art,pos:[...pos],width,dur,face,start:time+delay})
@@ -93,22 +94,6 @@ function drawSignature(f,k){
  stamp(f.art,x,y-f.width*k*.09,f.width*(.53+.64*Math.sqrt(k)),Math.min(1,(1-k)*1.8),0,f.face)
  return
  }
- const t=clamp01(k/.48),eased=1-(1-t)**3
- const sweep=f.kind==='wave'||f.kind==='cut'
- const dx=sweep?f.face*(k*115-48):0,dy=sweep?-28:-(1-eased)*110-36
- const size=(f.kind==='wave'?225:175)*(.56+.5*eased)
- const opacity=Math.min(1,k*6,(1-k)*2.4)
- if(f.kind==='wave'){
- for(let i=1;i<=2;i++)stamp(6,x+dx-f.face*i*35,y,105-i*10,opacity*.44,0,f.face)
- }
- glow(x+dx,y+dy,size*.65,'#030918c9')
- stamp(f.art,x+dx,y+dy,size,opacity,0,f.face)
- if(f.landed){
- const r=12+Math.max(0,k-.44)*176
- c.save();c.translate(x,y);c.scale(1,.46);c.globalAlpha=opacity*.82
- c.strokeStyle=f.color;c.lineWidth=3;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()
- c.restore()
- }
 }
 function blastFeedback(f){
  const focus=f.ult!==undefined||f.special
@@ -121,21 +106,6 @@ function blastFeedback(f){
  const id=f.caster.id
  flare(id===0?6:finishers[id][0], [f.pos[0],f.pos[1]-26],strong?134:94,.44,f.caster.face,.045)
  }
- if(focus||strong&&f.kind==='shell')boom(false)
-}
-// Short impact transient and a pitch fall. Limit concurrent low-frequency hits.
-function boom(big){
- if(muted||!audio)return
- const now=audio.currentTime
- if(!big&&now<(boom.next||0))return
- boom.next=now+(big?.36:.16)
- const osc=audio.createOscillator(),volume=audio.createGain()
- osc.type='triangle';osc.connect(volume).connect(audio.destination)
- osc.frequency.setValueAtTime(big?198:146,now)
- osc.frequency.exponentialRampToValueAtTime(38,now+.18)
- volume.gain.setValueAtTime(big?.24:.12,now)
- volume.gain.exponentialRampToValueAtTime(.0001,now+(big?.59:.27))
- osc.start(now);osc.stop(now+.61)
 }
 function skillPips(u,x,y){
  const n=cadence(u)

@@ -41,6 +41,8 @@ function attack(u,e){
  const n=cadence(u),special=n>0&&++u.shots%n===0,kind=technique(u)
  const delay=Math.min(.16,u.rate*.23)
  animateCast(u,e,delay)
+ if(kind==='cut'||kind==='arrow')playHit(kind==='cut'?'swing':'string',u.pos[0],special?.21:.105)
+ if(kind==='shell')playHit('shell',u.pos[0],u.h?.26:.14)
  const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
  const baseRadius=u.ascended?(u.h.role===2?32:78):u.h?.role===0?56:u.h?.role===1?48:0
  const radius=special?(u.ascended?(u.id===7?175:138):u.h?115:u.id===7?89:58):baseRadius
@@ -65,9 +67,12 @@ function ultimate(u){
  if(!u||!u.h||u.cd>0||paused||!playing||!alive.length)return tip('적이 나타나면 사용하세요.')
  const [kind,color,power]=disciplines[u.id]
  u.cd=u.ascended?(u.id===19?10:16):21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
- tone(110,.4,790)
+ playHit('charge',u.pos[0],.32,true)
+ u.casting=time+.53
  fx.push({sigil:true,hero:u.id,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
  if(u.ascended)prepareFinisher(u,alive)
+ else fx.push({invoke:true,art:elements[kind],kind:kind==='arc'?'bolt':kind,pos:[...alive[0].pos],
+ face:u.face,start:time+.08,dur:.8,color})
  if(u.id===20)raise(u,u.ascended?8:5)
  else{
  if(u.id===4)u.haste=time+5
@@ -126,10 +131,7 @@ function impact(f){
  const radius=id!==undefined?26:f.special?37:21
  fx.push({style:f.kind,pos:center(e),text:f.special,start:time,dur:.37,color:col,radius,direction:f.from[0]<e.pos[0]?1:-1})
  }
- if(time>=(impact.nextSound||0)){
- tone(f.kind==='shell'?136:f.kind==='cut'?510:730,.09,f.kind==='shell'?39:120)
- impact.nextSound=time+.065
- }
+ playHit(f.kind,e.pos[0],f.special?.37:id!==undefined?.32:f.tier>=2?.22:.14)
 }
 function updatePet(f,dt){
  const target=enemies.find(v=>v.life>0)
@@ -223,7 +225,7 @@ function moveEnemy(e,dt){
  if(e.life<=0)return
  const push=Math.min(e.push||0,dt*260)
  e.push=(e.push||0)-push
- const travel=dt*e.v*(time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
+ const travel=dt*e.v*(e.prep?.38:time<e.chargeUntil?2.6:time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
  e.stride=(e.stride||0)+travel
  e.left=Math.min(e.path.total,e.left+push-travel)
 }
@@ -252,12 +254,19 @@ function pose(u,id,size){
  const offset=u.path?-Math.abs(Math.sin((u.stride||0)/(u.boss?63:35)*tau))*2.4:0
  if(!u.path&&frame!=='s'){
  const age=time-u.fire
- const stride=technique(u)==='cut'?10:5
+ const kind=technique(u),cast=time<u.casting
+ const stride=(kind==='cut'?14:kind==='shell'?-7:kind==='arrow'?-3:5)*(cast?1.4:1)
+
  const t=age<0?(time-u.wind)/(u.fire-u.wind):age/.275
  const shift=age<0?-3*t:stride*Math.sin(Math.PI*Math.sqrt(t))-3*(1-t)
- c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*2)
+ const up=kind==='soul'||kind==='orb'||kind==='light'||kind==='bolt'
+ c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*(up?(cast?15:6):kind==='cut'?4:1))
  }
- if(time<u.flash)c.translate(-4*clamp01((u.flash-time)/.105),0)
+ if(time<u.brace){
+ const t=1-(u.brace-time)/.19
+ const strength=Math.min(1,.22+u.force/175)*(u.boss?.33:1)
+ c.translate(-strength*11*Math.sin(Math.sqrt(clamp01(t))*Math.PI),-strength*6*Math.sin(Math.PI*t))
+ }
  drawSprite(u,id,frame,size,offset)
  if(frame==='charge'&&!u.path){
  glow(size*.18,-size*.53,19,u.color+'bb')

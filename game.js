@@ -165,7 +165,7 @@ $('#ascend').onclick=()=>gallery(4)
 $('#book').onclick=()=>gallery()
 $('#region').onclick=()=>gallery(3)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook()})
-$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;$('#sound').textContent=muted?'소리 끔':'소리 켬';tone(500)}
+$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;if(output)output.gain.value=muted?0:1;$('#sound').textContent=muted?'소리 끔':'소리 켬';tone(500)}
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ 재개':'Ⅱ 정지';refresh()}
 $('#go').onclick=()=>{
@@ -190,13 +190,18 @@ function spawn(){
  if(elite)life=Math.round(life*1.75)
  const abyss=boss&&wave===15
  if(abyss)life=Math.round(life*1.6)
- enemies.push({path,boss,elite,abyss,phase:0,shield:0,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
+ if(wave>5)life=Math.round(life*(1+(wave-5)*(boss?.095:.068)))
+ enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
  count--;spawnAt=time+.78-wave*.033
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
 function hit(e,d,color){
  if(e.life<=0)return
  d*=time<e.mark?1.35:1
+ if(e.prep)e.remaining-=d
+ if(time>=(e.brace||0)||d>e.force){
+ e.force=d;e.brace=time+.19
+ }
  d=abyssGuard(e,d)
  e.life-=d;e.flash=time+.105
  damageNumber(e,d)
@@ -208,7 +213,7 @@ function tick(dt){
  if(playing&&count&&time>=spawnAt)spawn()
  for(let e of enemies){
  if(e.life<=0)continue
- moveEnemy(e,dt);if(e.life<=0)continue
+ encounter(e);moveEnemy(e,dt);if(e.life<=0)continue
  if(e.left<=0){e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
  pathPosition(e)
  }
@@ -249,10 +254,14 @@ function figure(u){
  pose(u,id,size)
  if(!bad&&time>=u.fire&&time-u.fire<.18)glow(size*.32,-size*.5,22,u.color+'cf')
  c.restore()
+}
+function figureInfo(u){
+ const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
+ const {size}=appearance(u)
  if(bad){
  const state=time<u.stun?'기절':time<u.burn?'화상':time<u.mark?'표식':time<u.slow?'감속':''
  if(u.shield>0)drawGuard(u,size)
- if(state)label(x,y-size-16,state,'#ffdfa3',12)
+ if(state&&!u.prep)label(x,y-size-16,state,'#ffdfa3',12)
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
  c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':u.elite?'#ffd357':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
@@ -289,9 +298,12 @@ function draw(){
  const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(visible).sort((a,b)=>a.pos[1]-b.pos[1])
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
+ const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
+ .map(f=>spellVolume(f,clamp01((time-f.start)/f.dur)))
+ for(const render of volumes)render(false)
  for(const u of actors)figure(u)
  for(let f of fx){
- if(f.pet||f.sigil||f.number||f.finale||time<f.start)continue
+ if(f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
  if(f.flare)drawSignature(f,k)
@@ -305,8 +317,10 @@ function draw(){
  }
  c.restore()
  }
- if(finale)drawSignature(finale,phase)
+ for(const render of volumes)render(true)
+ for(const u of actors)figureInfo(u)
  combatText()
+ for(const u of actors)if(u.path)warning(u,appearance(u).size)
  c.restore()
 }
 let last=performance.now()

@@ -954,6 +954,255 @@ aside button{width:90%}
     "upgrade_multiplier": 2.3
   }
 };
+// Short, cached effects. Each layer is [onset, tail, level, start Hz, end Hz,
+// noise fraction, attack]. Noise follows a moving band-pass filter.
+const voices={
+ shell:[[0,.09,.8,4600,550,1],[.005,.32,.96,164,40,.2],[.02,.63,.75,720,85,1],[.095,.2,.28,2150,260,1]],
+ cut:[[0,.058,.82,5600,1300,1],[.004,.13,.51,270,78,.24],[.006,.31,.26,1960,1840,0],[.011,.19,.19,3017,2810,0]],
+ arrow:[[0,.046,.76,5300,730,1],[.006,.11,.6,433,137,.27],[.027,.09,.47,1330,460,1]],
+ bolt:[[0,.14,.77,6500,120,1],[.022,.13,.52,1360,62,.12],[.054,.18,.63,4570,89,1],[.04,.39,.49,160,42,.43]],
+ light:[[0,.19,.73,2900,370,1],[.004,.28,.5,310,66,0],[.02,.53,.24,1550,1480,0],[.028,.43,.17,2407,2150,0]],
+ wave:[[0,.3,.68,160,49,.37],[.012,.77,.96,450,2730,1,.074],[.13,.85,.83,1860,260,1,.089]],
+ soul:[[0,.33,.77,187,38,.32],[.025,.59,.62,668,94,1],[.064,.61,.34,244,74,.24],[.09,.39,.56,3160,450,1]],
+ wind:[[0,.41,.97,2300,240,1,.026],[.012,.22,.42,181,68,.45]],
+ orb:[[0,.26,.65,620,75,.12],[.01,.31,.84,3650,240,1],[.035,.45,.3,245,79,.23]],
+ swing:[[0,.18,.85,620,4020,1,.062],[.025,.17,.47,520,140,1,.04]],
+ string:[[0,.054,.63,1680,280,1],[.009,.12,.49,470,142,0],[.004,.12,.8,5590,870,1]],
+ charge:[[0,.39,.71,110,440,.45,.22],[.01,.44,.95,350,4920,1,.28]],
+ quake:[[0,.13,.65,3700,133,1],[0,.79,.95,104,33,.14],[.02,1.08,.89,380,69,1],[.13,.64,.61,1030,120,1],[.22,.75,.37,87,40,.19]]
+}
+const soundBank=new Map(),limits=new Map()
+let variation=0, output
+function sampleVoice(name){
+ if(soundBank.has(name))return soundBank.get(name)
+ const hz=24000,layers=voices[name]
+ const n=Math.ceil(hz*(Math.max(...layers.map(([s,d])=>s+d))+.15))
+ const sample=audio.createBuffer(1,n,hz),a=sample.getChannelData(0)
+ let random=17
+ for(const [s,d,level,lo,hi,noise,rise=.001] of layers){
+ let phase=0,low=0,band=0
+ for(let i=0;i<d*hz;i++){
+ const t=i/hz,k=t/d,f=lo*(hi/lo)**k
+ phase+=tau*f/hz
+ random=random*16807%2147483647
+ const g=Math.min(.86,tau*f/hz)
+ low+=g*band;band+=g*(random/1073741824-1-low-.64*band)
+ const env=Math.min(1,t/rise)*Math.exp(-4*Math.max(0,t-rise)/d)*(1-k*k)
+ a[Math.round(s*hz)+i]+=level*env*((1-noise)*Math.sin(phase)+noise*band/Math.sqrt(g))
+ }
+ }
+ for(let i=0;i<n;i++)a[i]=Math.tanh(a[i]+(a[i-1949]||0)*.17+(a[i-3137]||0)*.09)
+ soundBank.set(name,sample)
+ return sample
+}
+function soundBus(){
+ if(output)return output
+ const compressor=audio.createDynamicsCompressor()
+ compressor.threshold.value=-12;compressor.ratio.value=6;compressor.knee.value=9
+ output=audio.createGain()
+ output.connect(compressor).connect(audio.destination)
+ return output
+}
+function playHit(name,x,level,priority=false){
+ if(muted||!audio)return
+ if(name==='arc')name='bolt'
+ const t=audio.currentTime
+ if(!priority){
+ if(t<(limits.get(name)||0)||t<(limits.get('*')||0))return
+ limits.set(name,t+.085);limits.set('*',t+.029)
+ }
+ const source=audio.createBufferSource(),amp=audio.createGain(),pan=audio.createStereoPanner()
+ source.buffer=sampleVoice(name)
+ source.playbackRate.value=(priority?.84:1)+Math.sin(++variation*2.4)*.065
+ amp.gain.value=level
+ pan.pan.value=Math.max(-.76,Math.min(.76,(x-camera.x)*camera.zoom/820))
+ source.connect(amp).connect(pan).connect(soundBus())
+ source.start(t)
+}
+
+// World axes are lateral, towards camera, and vertical. Split each strip at
+// the actor plane and depth sort both halves before compositing the sprites.
+function spellVolume(f,k){
+ const wave=f.kind==='wave',blade=f.kind==='cut',soul=f.kind==='soul'
+ const storm=f.kind==='bolt',sky=['arrow','light','shell'].includes(f.kind)
+ const col=f.color,dir=f.face||1
+ const [cx,cy]=f.pos,alpha=Math.min(1,k*6,(1-k)*2.8)
+ const parts=[],lift=Math.sin(Math.PI*clamp01(k/.94))
+ function project(x,z,h){
+ const q=(f.invoke?.53:1)*670/(670-z*.88-h*.475)
+ return [cx+dir*x*q,cy+(.475*z-.88*h)*q,z*.88+h*.475,q]
+ }
+ function panel(a,b,d,e,fill,edge,opacity){
+ parts.push({z:(a[2]+b[2]+d[2]+e[2])/4,a,b,d,e,fill,edge,opacity})
+ }
+ // Tapered trails and crest surfaces with independent roll and height.
+ function strip(i,t){
+ const arc=blade?3.95:tau
+ const a=(blade?9:4)*k+i*tau/3-arc*t
+ const r=(blade?122:86)*(1+i*.085)*(.39+.61*lift)
+ const w=Math.sin(t*Math.PI)**.75
+ function point(side){
+ const radius=r-side*w*(blade?24:13)
+ const x=radius*Math.cos(a),z=radius*Math.sin(a)
+ if(wave){
+ const crest=(.47+.53*Math.sin(t*Math.PI))*(65+13*Math.sin(t*22+k*7)+6*Math.cos(t*59-i))
+ const high=(1-side)*lift*crest
+ return project((k-.41)*205+36*Math.cos(t*5+i)+high*.38-40*i-side*46, (t-.5)*198,high)
+ }
+ const tilt=blade?(i===0?.58:-.55):.16
+ const h=blade?48+tilt*x+z*.16:(1-t)*118*lift+9
+ return project(x,z,h-side*w*9)
+ }
+ return [point(0),point(1)]
+ }
+ for(let i=0;i<(wave||blade?2:3);i++){
+ let [a,d]=strip(i,0)
+ for(let j=1;j<=40;j++){
+ const [b,e]=strip(i,j/40)
+ const light=.5+.5*Math.cos(j*.15+k*9)
+ panel(a,b,d,e,wave?'#087cb3':col,j%5===0||light>.45?'#f5ffff':col,
+ (wave?.34:blade?.62:.29)*Math.sin(j*Math.PI/41)**.55)
+ a=b;d=e
+ }
+ }
+ // Erupting tomb shards, falling lances, or branching electrical arcs.
+ if(!wave&&!blade){
+ for(let i=0;i<9;i++){
+ const theta=i*2.4+(sky?0:k*.85),r=46+i%3*19
+ const x=r*Math.cos(theta),z=r*Math.sin(theta),height=37+(i*31)%68
+ const t=clamp01((k-.04*(i%4))/.42)
+ const y=sky?165*(1-t*t):0
+ const top=sky?height*(1-clamp01((k-.53)*4)):height*Math.sin(t*1.57)*lift*(soul?.77:1)
+ if(storm){
+ let p=project(x,z,0)
+ for(let j=1;j<=8;j++){
+ const q=project(x*(1-j/8)+9*Math.sin(i+15*j+Math.floor(k*20)),z,top*j/6)
+ panel(p,q,p,q,col,'#ffffff',.72);p=q
+ }
+ }else{
+ const width=soul?7:sky?4:6
+ const base=project(x,z,y),tip=project(x*(sky?1.42:1.18),z,top+y)
+ const a=project(x-width,z,y+top*.26),b=project(x+width,z,y+top*.26)
+ const mid=project(x,z+width,y+top*.34)
+ panel(tip,a,mid,base,soul?'#0d2833':col,col,.86)
+ panel(tip,b,mid,base,col,'#fbffff',.68)
+ }
+ }
+ }
+ // Ballistic spray and fragments. All frames use the same launch parameters.
+ for(let i=0;i<94;i++){
+ const t=(k-.21-(i%11)*.024)*1.78
+ if(t<0||t>1)continue
+ const a=i*2.4,r=48+i*71%131
+ function fly(u){
+ const s=r*(.17+u*.94)
+ return project(s*Math.cos(a)+(wave?u*82:0),s*Math.sin(a),4*u*(1-u)*(19+(i*41)%101))
+ }
+ const p=fly(t),q=fly(Math.max(0,t-(wave?.018:.044)))
+ parts.push({z:p[2],a:p,b:q,edge:i%3?col:'#ffffff',opacity:1-t})
+ }
+ parts.sort((a,b)=>a.z-b.z)
+ const core=project((k-.44)*(wave||blade?200:34),-48+98*k,soul?lift*65:sky?44+100*(1-clamp01(k/.46)):30+lift*24)
+ return front=>{
+ c.save()
+ if(!front){
+ c.save();c.translate(cx,cy);c.scale(1,.47)
+ c.globalAlpha=alpha
+ if(f.invoke)c.scale(.53,.53)
+ glow(0,0,151,'#050820ef');glow(0,0,110,col+'ae')
+ if(k>.44){
+ const u=(k-.44)/.56
+ c.globalAlpha*=1-u
+ for(let i=0;i<2;i++){
+ oval(0,0,(170-i*20)*Math.sqrt(u), (170-i*20)*Math.sqrt(u),'#ffffff09')
+ c.strokeStyle=i?col:'#eaffff';c.lineWidth=3-i;c.stroke()
+ }
+ }
+ c.restore()
+ }
+ let drawn=false
+ function spirit(){
+ if(drawn||(core[2]>0)!==front)return
+ drawn=true
+ c.globalAlpha=1
+ stamp(f.art,core[0],core[1],(wave?177:145)*(.67+.38*lift)*core[3],alpha*.93,blade?.38*(k-.44):0,dir)
+ }
+ for(const p of parts){
+ if((p.z>0)!==front)continue
+ if(p.z>=core[2])spirit()
+ c.globalAlpha=alpha*p.opacity
+ const {a,b,d,e}=p
+ if(d){
+ c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(e[0],e[1]);c.lineTo(d[0],d[1])
+ c.fillStyle=p.fill;c.fill()
+ }
+ c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])
+ c.lineCap='round'
+ c.strokeStyle=col+'57';c.lineWidth=5*a[3];c.stroke()
+ c.strokeStyle=p.edge;c.lineWidth=(d?1.65:1.3)*a[3];c.stroke()
+ }
+ spirit()
+ c.restore()
+ }
+}
+
+// Boss charges are interruptible by damage, including damage to barriers.
+function encounter(e){
+ if(e.boss){
+ if(e.prep){
+ if(e.remaining<=0){
+ e.prep=0;e.stun=Math.max(e.stun||0,time+1.35)
+ burst(center(e),'#7affec',66,'돌진 차단')
+ playHit('light',e.pos[0],.32,true)
+ }else if(time>=e.prep){
+ e.prep=0;e.chargeUntil=time+2.15
+ burst(center(e),'#ff602d',78,'폭주')
+ playHit('quake',e.pos[0],.39,true)
+ }
+ }else if(time>=e.warnAt&&time>=(e.stun||0)){
+ e.prep=time+2.25;e.warnAt=time+8
+ e.remaining=e.threshold=Math.round(e.max*(e.abyss?.17:.13))
+ playHit('charge',e.pos[0],.26,true)
+ tip('보스 돌진 준비 · 주황색 막대가 사라지도록 집중 공격하면 기절합니다.')
+ }
+ }else if(e.elite&&time>=e.pulse){
+ e.pulse=time+6
+ burst(e.pos,'#ffb14d',95,'전투 함성')
+ for(const v of enemies)if(!v.boss&&v.life>0&&dist(v.pos,e.pos)<135)v.rush=time+1.45
+ }else if(e.fast&&!e.elite&&wave>=6&&!e.dashed&&e.left<e.path.total*.55){
+ e.dashed=true;e.rush=time+1.1
+ burst(e.pos,'#ff8951',32)
+ }
+}
+function warning(e,size){
+ const [x,y]=e.pos
+ if(!e.prep&&!(time<e.rush||time<e.chargeUntil))return
+ c.save()
+ c.translate(x,y)
+ if(e.prep){
+ const amount=clamp01((e.prep-time)/2.25)
+ c.save()
+ c.translate(0,Math.max(0,camera.y-288/camera.zoom+size+48-y))
+ c.fillStyle='#1c0e25';c.fillRect(-45,-size-24,90,8)
+ c.fillStyle='#ffae3f';c.fillRect(-44,-size-23,88*clamp01(e.remaining/e.threshold),6)
+ label(0,-size-30,'차단  '+(e.prep-time).toFixed(1)+'초','#ffdf86',15)
+ c.restore()
+ c.scale(1,.46);c.rotate(time*2)
+ for(let j=0;j<8;j++){
+ c.rotate(tau/8)
+ const r=55+44*amount
+ line([[r+9,-9],[r,0],[r+9,9]],3,'#ff822e')
+ }
+ }else{
+ c.scale(e.face||1,1)
+ for(let i=0;i<3;i++){
+ let a=-15-((time*120+17*i)%29)
+ line([[a,-10-i*9],[a-22,-8-i*9]],2,'#ffbb6c')
+ }
+ }
+ c.restore()
+}
+
 // Atlas cell, finisher name and follow-up attack by hero.
 const finishers=[
  [12,'용왕의 해일','wave'],[13,'폭풍 전도','bolt'],[17,'월영십자','cut'],
@@ -1029,7 +1278,8 @@ function triggerFinale(f){
  hit(e,d,f.color)
  if(n++<10)flare(elements[f.kind],center(e),48,.27,f.face,.019*n)
  }
- boom(true)
+ playHit(f.kind,f.pos[0],.53,true)
+ playHit('quake',f.pos[0],.52,true)
 }
 function flare(art,pos,width,dur,face=1,delay=0){
  fx.push({flare:true,art,pos:[...pos],width,dur,face,start:time+delay})
@@ -1049,22 +1299,6 @@ function drawSignature(f,k){
  stamp(f.art,x,y-f.width*k*.09,f.width*(.53+.64*Math.sqrt(k)),Math.min(1,(1-k)*1.8),0,f.face)
  return
  }
- const t=clamp01(k/.48),eased=1-(1-t)**3
- const sweep=f.kind==='wave'||f.kind==='cut'
- const dx=sweep?f.face*(k*115-48):0,dy=sweep?-28:-(1-eased)*110-36
- const size=(f.kind==='wave'?225:175)*(.56+.5*eased)
- const opacity=Math.min(1,k*6,(1-k)*2.4)
- if(f.kind==='wave'){
- for(let i=1;i<=2;i++)stamp(6,x+dx-f.face*i*35,y,105-i*10,opacity*.44,0,f.face)
- }
- glow(x+dx,y+dy,size*.65,'#030918c9')
- stamp(f.art,x+dx,y+dy,size,opacity,0,f.face)
- if(f.landed){
- const r=12+Math.max(0,k-.44)*176
- c.save();c.translate(x,y);c.scale(1,.46);c.globalAlpha=opacity*.82
- c.strokeStyle=f.color;c.lineWidth=3;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()
- c.restore()
- }
 }
 function blastFeedback(f){
  const focus=f.ult!==undefined||f.special
@@ -1077,21 +1311,6 @@ function blastFeedback(f){
  const id=f.caster.id
  flare(id===0?6:finishers[id][0], [f.pos[0],f.pos[1]-26],strong?134:94,.44,f.caster.face,.045)
  }
- if(focus||strong&&f.kind==='shell')boom(false)
-}
-// Short impact transient and a pitch fall. Limit concurrent low-frequency hits.
-function boom(big){
- if(muted||!audio)return
- const now=audio.currentTime
- if(!big&&now<(boom.next||0))return
- boom.next=now+(big?.36:.16)
- const osc=audio.createOscillator(),volume=audio.createGain()
- osc.type='triangle';osc.connect(volume).connect(audio.destination)
- osc.frequency.setValueAtTime(big?198:146,now)
- osc.frequency.exponentialRampToValueAtTime(38,now+.18)
- volume.gain.setValueAtTime(big?.24:.12,now)
- volume.gain.exponentialRampToValueAtTime(.0001,now+(big?.59:.27))
- osc.start(now);osc.stop(now+.61)
 }
 function skillPips(u,x,y){
  const n=cadence(u)
@@ -1463,18 +1682,24 @@ function damageNumber(e,d){
 }
 function combatText(){
  const occupied=[]
+ const top=camera.y-287/camera.zoom
+ const busy=fx.some(f=>f.finale&&time>=f.start)
  const scale=Math.sqrt(camera.zoom)
- for(const f of fx){
+ for(const f of [...fx].sort((a,b)=>Number(!!a.number)-Number(!!b.number))){
  if(!(f.sigil||f.number||f.text)||time<f.start)continue
  const k=(time-f.start)/f.dur
  const msg=f.number?String(Math.round(f.value)):f.text
  const size=(f.number?16:f.sigil?22:17)/scale
  const x=f.pos[0],width=msg.length*size/2
  let y=f.pos[1]-(f.finale?112:f.sigil?89:f.number?34:56)-k*21
- for(let j=0;j<5&&occupied.some(b=>Math.abs(b.x-x)<b.width+width&&Math.abs(b.y-y)<size+3);j++)y-=size+4
+ if(f.number&&(x<camera.x-715/camera.zoom+width||x>camera.x+715/camera.zoom-width||busy&&k>.68))continue
+ y=Math.max(top+size,y)
+ const overlap=()=>occupied.some(b=>Math.abs(b.x-x)<b.width+width&&Math.abs(b.y-y)<size+3)
+ for(let j=0;j<4&&overlap()&&y>top+2*size+4;j++)y-=size+4
+ if(f.number&&overlap())continue
  occupied.push({x,y,width})
  c.save();c.globalAlpha=Math.min(1,(1-k)*3)
- label(x,Math.max(camera.y-291/camera.zoom+size+3,y),msg,f.number?'#ffed9f':f.color,size)
+ label(x,y,msg,f.number?'#ffed9f':f.color,size)
  c.restore()
  }
 }
@@ -1659,6 +1884,8 @@ function attack(u,e){
  const n=cadence(u),special=n>0&&++u.shots%n===0,kind=technique(u)
  const delay=Math.min(.16,u.rate*.23)
  animateCast(u,e,delay)
+ if(kind==='cut'||kind==='arrow')playHit(kind==='cut'?'swing':'string',u.pos[0],special?.21:.105)
+ if(kind==='shell')playHit('shell',u.pos[0],u.h?.26:.14)
  const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
  const baseRadius=u.ascended?(u.h.role===2?32:78):u.h?.role===0?56:u.h?.role===1?48:0
  const radius=special?(u.ascended?(u.id===7?175:138):u.h?115:u.id===7?89:58):baseRadius
@@ -1683,9 +1910,12 @@ function ultimate(u){
  if(!u||!u.h||u.cd>0||paused||!playing||!alive.length)return tip('적이 나타나면 사용하세요.')
  const [kind,color,power]=disciplines[u.id]
  u.cd=u.ascended?(u.id===19?10:16):21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
- tone(110,.4,790)
+ playHit('charge',u.pos[0],.32,true)
+ u.casting=time+.53
  fx.push({sigil:true,hero:u.id,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
  if(u.ascended)prepareFinisher(u,alive)
+ else fx.push({invoke:true,art:elements[kind],kind:kind==='arc'?'bolt':kind,pos:[...alive[0].pos],
+ face:u.face,start:time+.08,dur:.8,color})
  if(u.id===20)raise(u,u.ascended?8:5)
  else{
  if(u.id===4)u.haste=time+5
@@ -1744,10 +1974,7 @@ function impact(f){
  const radius=id!==undefined?26:f.special?37:21
  fx.push({style:f.kind,pos:center(e),text:f.special,start:time,dur:.37,color:col,radius,direction:f.from[0]<e.pos[0]?1:-1})
  }
- if(time>=(impact.nextSound||0)){
- tone(f.kind==='shell'?136:f.kind==='cut'?510:730,.09,f.kind==='shell'?39:120)
- impact.nextSound=time+.065
- }
+ playHit(f.kind,e.pos[0],f.special?.37:id!==undefined?.32:f.tier>=2?.22:.14)
 }
 function updatePet(f,dt){
  const target=enemies.find(v=>v.life>0)
@@ -1841,7 +2068,7 @@ function moveEnemy(e,dt){
  if(e.life<=0)return
  const push=Math.min(e.push||0,dt*260)
  e.push=(e.push||0)-push
- const travel=dt*e.v*(time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
+ const travel=dt*e.v*(e.prep?.38:time<e.chargeUntil?2.6:time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
  e.stride=(e.stride||0)+travel
  e.left=Math.min(e.path.total,e.left+push-travel)
 }
@@ -1870,12 +2097,19 @@ function pose(u,id,size){
  const offset=u.path?-Math.abs(Math.sin((u.stride||0)/(u.boss?63:35)*tau))*2.4:0
  if(!u.path&&frame!=='s'){
  const age=time-u.fire
- const stride=technique(u)==='cut'?10:5
+ const kind=technique(u),cast=time<u.casting
+ const stride=(kind==='cut'?14:kind==='shell'?-7:kind==='arrow'?-3:5)*(cast?1.4:1)
+
  const t=age<0?(time-u.wind)/(u.fire-u.wind):age/.275
  const shift=age<0?-3*t:stride*Math.sin(Math.PI*Math.sqrt(t))-3*(1-t)
- c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*2)
+ const up=kind==='soul'||kind==='orb'||kind==='light'||kind==='bolt'
+ c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*(up?(cast?15:6):kind==='cut'?4:1))
  }
- if(time<u.flash)c.translate(-4*clamp01((u.flash-time)/.105),0)
+ if(time<u.brace){
+ const t=1-(u.brace-time)/.19
+ const strength=Math.min(1,.22+u.force/175)*(u.boss?.33:1)
+ c.translate(-strength*11*Math.sin(Math.sqrt(clamp01(t))*Math.PI),-strength*6*Math.sin(Math.PI*t))
+ }
  drawSprite(u,id,frame,size,offset)
  if(frame==='charge'&&!u.path){
  glow(size*.18,-size*.53,19,u.color+'bb')
@@ -2176,7 +2410,7 @@ $('#ascend').onclick=()=>gallery(4)
 $('#book').onclick=()=>gallery()
 $('#region').onclick=()=>gallery(3)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook()})
-$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;$('#sound').textContent=muted?'소리 끔':'소리 켬';tone(500)}
+$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;if(output)output.gain.value=muted?0:1;$('#sound').textContent=muted?'소리 끔':'소리 켬';tone(500)}
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ 재개':'Ⅱ 정지';refresh()}
 $('#go').onclick=()=>{
@@ -2201,13 +2435,18 @@ function spawn(){
  if(elite)life=Math.round(life*1.75)
  const abyss=boss&&wave===15
  if(abyss)life=Math.round(life*1.6)
- enemies.push({path,boss,elite,abyss,phase:0,shield:0,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
+ if(wave>5)life=Math.round(life*(1+(wave-5)*(boss?.095:.068)))
+ enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
  count--;spawnAt=time+.78-wave*.033
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
 function hit(e,d,color){
  if(e.life<=0)return
  d*=time<e.mark?1.35:1
+ if(e.prep)e.remaining-=d
+ if(time>=(e.brace||0)||d>e.force){
+ e.force=d;e.brace=time+.19
+ }
  d=abyssGuard(e,d)
  e.life-=d;e.flash=time+.105
  damageNumber(e,d)
@@ -2219,7 +2458,7 @@ function tick(dt){
  if(playing&&count&&time>=spawnAt)spawn()
  for(let e of enemies){
  if(e.life<=0)continue
- moveEnemy(e,dt);if(e.life<=0)continue
+ encounter(e);moveEnemy(e,dt);if(e.life<=0)continue
  if(e.left<=0){e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
  pathPosition(e)
  }
@@ -2260,10 +2499,14 @@ function figure(u){
  pose(u,id,size)
  if(!bad&&time>=u.fire&&time-u.fire<.18)glow(size*.32,-size*.5,22,u.color+'cf')
  c.restore()
+}
+function figureInfo(u){
+ const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
+ const {size}=appearance(u)
  if(bad){
  const state=time<u.stun?'기절':time<u.burn?'화상':time<u.mark?'표식':time<u.slow?'감속':''
  if(u.shield>0)drawGuard(u,size)
- if(state)label(x,y-size-16,state,'#ffdfa3',12)
+ if(state&&!u.prep)label(x,y-size-16,state,'#ffdfa3',12)
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
  c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':u.elite?'#ffd357':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
@@ -2300,9 +2543,12 @@ function draw(){
  const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(visible).sort((a,b)=>a.pos[1]-b.pos[1])
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
+ const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
+ .map(f=>spellVolume(f,clamp01((time-f.start)/f.dur)))
+ for(const render of volumes)render(false)
  for(const u of actors)figure(u)
  for(let f of fx){
- if(f.pet||f.sigil||f.number||f.finale||time<f.start)continue
+ if(f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
  if(f.flare)drawSignature(f,k)
@@ -2316,8 +2562,10 @@ function draw(){
  }
  c.restore()
  }
- if(finale)drawSignature(finale,phase)
+ for(const render of volumes)render(true)
+ for(const u of actors)figureInfo(u)
  combatText()
+ for(const u of actors)if(u.path)warning(u,appearance(u).size)
  c.restore()
 }
 let last=performance.now()

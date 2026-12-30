@@ -6,13 +6,17 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     t=b.new_page(viewport={'width':1440,'height':810})
+    errors=[]
+    t.on("pageerror",lambda e:errors.append(str(e)))
     t.set_content(Path('index.html').read_text())
     t.wait_for_function('ready')
     t.evaluate("""()=>{
     paused=true
-    const mixer=new OfflineAudioContext(1,44100*12,44100)
+    const mixer=new OfflineAudioContext(2,44100*12,44100)
     window.mixer=mixer;window.stampTime=0
     audio={get currentTime(){return window.stampTime},destination:mixer.destination,
+      createBuffer:(...a)=>mixer.createBuffer(...a),createBufferSource:()=>mixer.createBufferSource(),
+      createStereoPanner:()=>mixer.createStereoPanner(), createDynamicsCompressor:()=>mixer.createDynamicsCompressor(),
       createGain:()=>mixer.createGain(),createOscillator:()=>{
         const osc=mixer.createOscillator()
         return {frequency:osc.frequency,connect:n=>osc.connect(n),start:()=>osc.start(window.stampTime),
@@ -40,17 +44,20 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',tmp+'/scene.mp4'],stdin=subprocess.PIPE)
     for i in range(288):
         t.evaluate('i=>renderFrame(i)',i)
-        if i%96==62:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
+        if i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
         if video: enc.stdin.write(t.screenshot(type='jpeg',quality=96))
     if video:
         enc.stdin.close()
         assert enc.wait()==0
         pcm=t.evaluate("""async()=>{
-          const data=(await mixer.startRendering()).getChannelData(0)
+          const mix=await mixer.startRendering(),left=mix.getChannelData(0),right=mix.getChannelData(1)
+          const data=new Float32Array(left.length*2)
+          for(let i=0;i<left.length;i++){data[i*2]=left[i];data[i*2+1]=right[i]}
           const bytes=new Uint8Array(data.buffer)
           let s=''
           for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
           return btoa(s)
         }""")
-        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','1','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','showcase.mp4'],input=base64.b64decode(pcm),check=True)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','showcase.mp4'],input=base64.b64decode(pcm),check=True)
+    assert not errors,errors
     b.close()
