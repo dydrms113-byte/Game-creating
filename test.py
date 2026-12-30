@@ -9,7 +9,7 @@ with sync_playwright() as p:
  t.set_content(Path('index.html').read_text())
  t.wait_for_function('ready')
  t.evaluate('''()=>{
- if(soles.size!==144||Math.max(...soles.values())>.4)throw Error('missing pose')
+ if(soles.size!==192||Math.max(...soles.values())>.4)throw Error('missing pose')
  playing=true
  for(let id=0;id<21;id++){
  const u=create(2,id,D.slots[20])

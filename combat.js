@@ -60,7 +60,7 @@ function ultimate(u){
  const [kind,color,power]=disciplines[u.id]
  u.cd=21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
  tone(110,.4,790)
- fx.push({sigil:true,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
+ fx.push({sigil:true,hero:u.id,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
  if(u.id===20)raise(u,5)
  else{
  if(u.id===4)u.haste=time+5
@@ -103,7 +103,10 @@ function impact(f){
  targets.length=1
  }
  for(let v of targets)hit(v,f.damage,col)
- if(f.radius||f.special||id!==undefined)burst(center(e),col,f.special?55:id!==undefined?39:23,f.special)
+ if(f.special||id!==undefined||f.kind==='shell'||f.kind==='cut'){
+ const radius=id!==undefined?52:f.special?43:27
+ fx.push({style:f.kind,pos:center(e),text:f.special,start:time,dur:.37,color:col,radius,direction:f.from[0]<e.pos[0]?1:-1})
+ }
  if(time>=(impact.nextSound||0)){
  tone(f.kind==='shell'?136:f.kind==='cut'?510:730,.09,f.kind==='shell'?39:120)
  impact.nextSound=time+.065
@@ -136,27 +139,13 @@ function combatStep(dt){
 }
 function drawEffect(f,k){
  const [x,y]=f.pos,col=f.color
- if(f.sigil){
- c.save();c.translate(x,y);c.scale(1,.53);c.rotate(k*2)
- const r=48+18*Math.sin(Math.PI*k)
- glow(0,0,r,col+'88')
- for(let j=0;j<2;j++){
- c.beginPath();c.arc(0,0,r-j*9,0,tau);c.strokeStyle=col;c.lineWidth=2;c.stroke()
- }
- for(let j=0;j<8;j++){
- c.rotate(tau/8);line([[-6,r-6],[0,r+9],[6,r-6]],2,'#fff5d6')
- }
- c.restore()
- label(x,Math.max(94,y-86-24*k),f.text,col,22)
- return
- }
  if(f.sparks){
  for(let i=0;i<7;i++){
  const a=i*2.4+f.start,r=(14+i*3)*Math.sqrt(k)
  line([[x+r*Math.cos(a),y+r*Math.sin(a)+14*k*k],[x+r*1.35*Math.cos(a),y+r*1.35*Math.sin(a)+14*k*k]],2,col)
  }
  glow(x,y,25*(1-k),col+'ee')
- if(f.text)label(x+14,y-26-k*26,f.text,'#fff3aa',15)
+
  return
  }
  const [a,b]=f.from,kind=f.kind,dx=x-a,dy=y-b,angle=Math.atan2(dy,dx)
@@ -220,18 +209,24 @@ function pathPosition(e){
  if(Math.abs(q[0]-p[0])>3)e.face=Math.sign(q[0]-p[0])
 }
 function poseFrame(u){
- if(u.path)return ['s','charge','s','strike'][Math.floor((u.stride||0)/(u.boss?63:35)*4)%4]
- if(time>=u.wind&&time-u.fire<.16)return time<u.fire?'charge':'strike'
+ if(u.path)return ['s','strike','recover','charge'][Math.floor((u.stride||0)/(u.boss?63:35)*4)%4]
+ if(time>=u.wind&&time-u.fire<.275){
+ if(time<u.fire)return 'charge'
+ return time-u.fire<.13?'strike':'recover'
+ }
  return 's'
 }
 function pose(u,id,size){
  const frame=poseFrame(u)
  const offset=u.path?-Math.abs(Math.sin((u.stride||0)/(u.boss?63:35)*tau))*2.4:0
  if(!u.path&&frame!=='s'){
- const age=time-u.fire,t=age<0?(time-u.wind)/(u.fire-u.wind):age/.16
- c.translate(age<0?-3*Math.sin(Math.PI*t):6*Math.sin(Math.PI*t),0)
+ const age=time-u.fire
+ const stride=technique(u)==='cut'?10:5
+ const t=age<0?(time-u.wind)/(u.fire-u.wind):age/.275
+ const shift=age<0?-3*t:stride*Math.sin(Math.PI*Math.sqrt(t))-3*(1-t)
+ c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*2)
  }
- if(time<u.flash)c.translate(-3,0)
+ if(time<u.flash)c.translate(-4*clamp01((u.flash-time)/.105),0)
  drawSprite(u,id,frame,size,offset)
  if(frame==='charge'&&!u.path)glow(size*.18,-size*.53,19,u.color+'bb')
 }
@@ -243,7 +238,7 @@ function measurePoses(){
  buffer.width=buffer.height=128
  const g=buffer.getContext('2d',{willReadFrequently:true})
  for(let id=0;id<48;id++){
- for(let pose of ['s','charge','strike']){
+ for(let pose of ['s','charge','strike','recover']){
  g.clearRect(0,0,128,128)
  tile(g,id,0,0,128,128,false,pose)
  const rgba=g.getImageData(0,0,128,128).data

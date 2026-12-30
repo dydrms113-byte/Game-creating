@@ -15,12 +15,12 @@ function glow(x,y,r,col){
  let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');oval(x,y,r,r,g)
 }
 const back=document.createElement('canvas')
-back.width=1440;back.height=810
+back.width=2880;back.height=1620
 const original=structuredClone({slots:D.slots,paths:D.paths})
 function paintBoard(){
- const accent=themes[stage][3]
  $('#region').textContent='전장 · '+themes[stage][0]+' ▾'
  c=back.getContext('2d')
+ c.setTransform(2,0,0,2,0,0)
  tile(c,stage,0,63,1440,590,true)
  seed=stage+77
  // Bend both routes and their build sites together. Keep existing slot references.
@@ -36,19 +36,7 @@ function paintBoard(){
  for(let i=1;i<points.length;i++)d[i]=d[i-1]+dist(points[i],points[i-1])
  path.total=d.at(-1)
  }
- const ice=[3,6,9,11,12,14].includes(stage)
- for(let [w,color] of [[54,'#1e122b38'],[47,'#2c182399'],[44,ice?'#adcbda':'#eac78a'],[40,ice?'#455f77':'#9e7147'],[36,ice?'#658398':'#d1a667']]){
- for(let path of D.paths)line(path,w,color)
- }
- for(let path of D.paths)for(let i=1;i<path.length;i++){
- let [x,y]=path[i-1],dx=path[i][0]-x,dy=path[i][1]-y,l=Math.hypot(dx,dy)
- c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx))
- for(let j=0;j<l;j+=4){
- oval(j,rand()*35-18,rand()*9,rand()*4,rand()<.5?'#fff7ec30':'#48261922')
- if(j%24===0)line([[j,-16],[j+2,15]],1,'#31161733')
- }
- c.restore()
- }
+ ground()
  c=ctx
 }
 function rune(x,y,col,gate=false){
@@ -198,7 +186,8 @@ function hit(e,d,color){
  if(e.life<=0)return
  d*=time<e.mark?1.35:1
  e.life-=d;e.flash=time+.105
- fx.push({pos:center(e),color,start:time,dur:.33,sparks:true,text:d>=55?String(Math.round(d)):''})
+ damageNumber(e,d)
+ fx.push({pos:center(e),color,start:time,dur:.29,sparks:true})
  if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);burst(e.pos,color,27);refresh()}
 }
 function tick(dt){
@@ -256,18 +245,13 @@ function figure(u){
 function draw(){
  if(!ready)return
  startScene()
- c.drawImage(back,0,0)
+ c.drawImage(back,0,0,1440,810)
  c.fillStyle='#13173522';c.fillRect(0,63,1440,586)
- for(let k=0;k<39;k++){
- let x=(k*197+Math.sin(k+time)*16+1440)%1440,y=66+(k*243+time*(10+k%15))%575
- oval(x,y,2+k%3,1+k%2,themes[stage][3]+'ad')
- }
+ weather()
  rune(1342,382,'#34ebfb',true)
  for(let [x,y] of D.slots){
  let occupied=units.some(u=>u.pos[0]===x&&u.pos[1]===y)
- oval(x,y+3,23,13,'#1c322f99');oval(x,y,22,13,occupied?'#ffcc65':mode===null?'#efdfabac':'#98ffdd')
- oval(x,y,19,11,'#324a42aa')
- if(!occupied){line([[x-5,y],[x+5,y]],2,'#fff6d8');line([[x,y-5],[x,y+5]],2,'#fff6d8')}
+ pedestal(x,y,occupied)
  }
  for(let [i,road] of D.paths.entries()){
  let [x,y]=road[0];rune(x,y,'#ff6336');label(x,y+30,'입구 '+(i+1))
@@ -278,20 +262,23 @@ function draw(){
  }
  const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(visible).sort((a,b)=>a.pos[1]-b.pos[1])
  for(const u of actors)silhouette(u)
+ for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  for(const u of actors)figure(u)
  for(let f of fx){
- if(f.pet||time<f.start)continue
+ if(f.pet||f.sigil||f.number||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
- if(f.kind||f.sparks||f.sigil)drawEffect(f,k)
+ if(f.style)impactFX(f,k)
+ else if(f.kind||f.sparks)drawEffect(f,k)
  else{
  let r=Math.sqrt(k)*f.r
  glow(x,y,r+2,col+'88');c.strokeStyle=col;c.lineWidth=3*(1-k);oval(x,y,r,r*.6,'#ffffff13');c.stroke()
  for(let i=0;i<11;i++){let a=i*2.4;line([[x+r*Math.cos(a),y+r*Math.sin(a)],[x+1.25*r*Math.cos(a),y+1.25*r*Math.sin(a)]],2,'#fff9c7')}
- if(f.text)label(x,y-45-35*k,f.text,col,21)
+
  }
  c.restore()
  }
+ combatText()
  c.restore()
 }
 let last=performance.now()

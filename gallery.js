@@ -27,6 +27,9 @@ for(let [name,src] of Object.entries(ART)){
 const loaded=Promise.all(Object.values(sheets).map(i=>i.decode()))
 let stage=0,ready=false
 function tile(g,id,x,y,w,h,map=false,pose='s'){
+ if(map&&sheets['land'+id]){
+ g.drawImage(sheets['land'+id],x,y,w,h);return
+ }
  const n=map?2:4,rows=map?2:3,im=sheets[(map?'m':pose)+Math.floor(id/(n*rows))]
  if(!im?.naturalWidth)return
  const sw=im.width/n,sh=im.height/rows,pad=map?3:1
