@@ -1,3 +1,16 @@
-import json,pathlib
-p=pathlib.Path
-p('index.html').write_text(p('screen.html').read_text().replace('/*DATA*/',json.dumps(json.loads(p('game-data.json').read_text()),ensure_ascii=False)).replace('/*GAME*/',p('game.js').read_text()))
+import base64
+import json
+from pathlib import Path
+from subprocess import check_output
+
+# Retain original art in git and embed WebP in the portable game.
+def asset(path):
+    data = check_output(['convert', str(path), '-quality', '92', 'webp:-'])
+    return 'data:image/webp;base64,' + base64.b64encode(data).decode()
+
+assets = {p.stem: asset(p) for p in sorted(Path('art').glob('*.png'))}
+html = Path('screen.html').read_text()
+html = html.replace('/*DATA*/', Path('game-data.json').read_text())
+html = html.replace('/*ART*/', json.dumps(assets))
+html = html.replace('/*GAME*/', Path('gallery.js').read_text() + '\n' + Path('game.js').read_text())
+Path('index.html').write_text(html)

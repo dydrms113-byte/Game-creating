@@ -14,48 +14,58 @@ function label(x,y,s,col='#fff4c5',size=16){
 function glow(x,y,r,col){
  let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');oval(x,y,r,r,g)
 }
-const back=document.createElement('canvas');back.width=1440;back.height=810;c=back.getContext('2d')
-c.fillStyle=grad(60,620,'#255652','#96a752','#52794c','#123d40');c.fillRect(0,0,1440,810)
-for(let i=0;i<12000;i++){
- let x=rand()*1440,y=rand()*680
- oval(x,y,rand()*18,rand()*5,rand()<.5?'#fcdb6317':'#06382b12')
- if(i%9===0)line([[x,y],[x+2,y-4]],2,'#e8ea8955')
-}
-for(let [w,col] of [[64,'#25392c55'],[55,'#685637'],[50,'#ae834c'],[43,'#e3bd78'],[34,'#d9ac69']])for(let path of D.paths)line(path,w,col)
-for(let path of D.paths)for(let i=1;i<path.length;i++){
- let [x,y]=path[i-1],dx=path[i][0]-x,dy=path[i][1]-y,l=Math.hypot(dx,dy)
- for(let j=0;j<l;j+=3){
- let v=(rand()-.5)*48
- oval(x+(dx*j-dy*v)/l,y+(dy*j+dx*v)/l,rand()*7,rand()*3,rand()<.5?'#fff7be50':'#81422a32')
+const back=document.createElement('canvas')
+back.width=1440;back.height=810
+const original=structuredClone({slots:D.slots,paths:D.paths})
+function paintBoard(){
+ const accent=themes[stage][3]
+ $('#region').textContent='전장 · '+themes[stage][0]+' ▾'
+ c=back.getContext('2d')
+ tile(c,stage,0,63,1440,590,true)
+ seed=stage+77
+ // Bend both routes and their build sites together. Keep existing slot references.
+ function bend([x,y]){
+ let d=stage%4
+ let off=[0,50*Math.sin(x/162),-42*Math.sin(x/125),40*Math.cos(x/96)][d]
+ return [x, y+off*Math.sin(Math.PI*(y-115)/500)]
  }
-}
-function tree(x,y,s){
- c.save();c.translate(x,y);c.scale(s,s)
- oval(9,0,37,11,'#132d3199');line([[0,0],[0,-46]],10,'#422f27')
- let palette=rand()<.25?['#753b28','#c55d24','#eb9229','#ffca48']:['#0b3537','#135047','#257059','#54a46c']
- for(let j=0;j<4;j++){
- let r=40-j*6,h=-23-j*16
- oval(0,h,r,r*.68,palette[0])
- for(let i=0;i<24;i++){let a=i*2.4;oval(Math.cos(a)*r*.7-3,h+Math.sin(a)*r*.45-6,r*.39,r*.32,palette[i%3+1])}
+ original.slots.forEach((p,i)=>D.slots[i].splice(0,2,...bend(p)))
+ original.paths.forEach((path,i)=>path.forEach((p,k)=>D.paths[i][k].splice(0,2,...bend(p))))
+ if(typeof paths!=='undefined')for(let path of paths){
+ let {points,d}=path
+ for(let i=1;i<points.length;i++)d[i]=d[i-1]+dist(points[i],points[i-1])
+ path.total=d.at(-1)
+ }
+ const ice=[3,6,9,11,12,14].includes(stage)
+ for(let [w,color] of [[54,'#1e122b38'],[47,'#2c182399'],[44,ice?'#adcbda':'#eac78a'],[40,ice?'#455f77':'#9e7147'],[36,ice?'#658398':'#d1a667']]){
+ for(let path of D.paths)line(path,w,color)
+ }
+ for(let path of D.paths)for(let i=1;i<path.length;i++){
+ let [x,y]=path[i-1],dx=path[i][0]-x,dy=path[i][1]-y,l=Math.hypot(dx,dy)
+ c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx))
+ for(let j=0;j<l;j+=4){
+ oval(j,rand()*35-18,rand()*9,rand()*4,rand()<.5?'#fff7ec30':'#48261922')
+ if(j%24===0)line([[j,-16],[j+2,15]],1,'#31161733')
  }
  c.restore()
+ }
+ c=ctx
 }
-for(let y=74;y<740;y+=32)for(let x=0;x<1490;x+=41){
- if(x<55||x>1390||y<110||y>661|| (x<165&&y>300&&y<480)||(x>1170&&y<240)||(x>1260&&y>540)||(x>800&&y>610))
- tree(x+rand()*28,y+rand()*15,.65+rand()*.6)
+function rune(x,y,col,gate=false){
+ c.save();c.translate(x,y-14)
+ oval(0,0,31,32,'#120e2ed9');glow(0,0,54,col+'cc')
+ for(let i=0;i<3;i++){
+ c.rotate(time*(i%2?-.65:.95))
+ for(let j=0;j<4;j++){
+ c.rotate(Math.PI/2);c.beginPath();c.arc(0,0,19+i*6,0,1.3)
+ c.lineWidth=i===1?4:1.5;c.strokeStyle=i===1?col:'#ffefbd';c.stroke()
+ line([[0,26],[3,31],[0,36],[-3,31]],1,'#fff2c5',col)
+ }
+ }
+ c.restore()
+ if(gate)line([[x,y-35],[x+12,y-15],[x,y+5],[x-12,y-15]],2,'#ffe3a8','#66fbea')
+ else oval(x,y-14,16,16,'#240e29aa')
 }
-for(let p of D.paths){
- let [x,y]=p[0];oval(x,y,38,15,'#241935aa')
- for(let i=0;i<5;i++)oval(x,y-18,32-5*i,38-6*i,['#392433','#88576c','#ff8a59','#bd333c','#330f34'][i])
- glow(x,y-18,54,'#fa473599')
-}
-for(let [x,y] of [[1370,366],[1325,401],[1386,411]]){
- c.fillStyle=grad(y-72,80,'#fbedd0','#837864');c.fillRect(x-24,y-72,48,72)
- line([[x-34,y-68],[x,y-111],[x+34,y-68]],4,'#193843',grad(y-105,40,'#57b4bc','#184466'))
- for(let j of [-12,0,12])line([[x+j,y-53],[x+j,y-44]],5,'#3b373c')
- oval(x,y-12,10,16,'#352a2e')
-}
-c=ctx
 const R=D.rules, units=[],enemies=[],fx=[],paths=D.paths.map(points=>{
  let d=[0];for(let i=1;i<points.length;i++)d.push(d[i-1]+dist(points[i],points[i-1]))
  return {points,d,total:d.at(-1)}
@@ -99,7 +109,11 @@ function refresh(){
  selected=null;mode=i;refresh();tip(D.units[i]+' · 빈 원을 눌러 배치하세요. 연속 배치도 가능합니다.')
  })
  let hero=D.heroes[goal]
+ if(ready)Array.from($('#troops').children).forEach((b,i)=>b.prepend(icon(24+i)))
  $('#recipe').innerHTML='<section><strong>'+hero.name+'</strong><small>'+hero.skill+'  /  '+hero.ultimate+'</small></section><nav></nav>'
+ if(ready){
+ let img=icon(goal);img.onclick=()=>gallery();$('#recipe section').prepend(img)
+ }
  for(let i of hero.elites){
  let b=document.createElement('button'),have=available(1,i).length,ready=ingredients(1,i)
  b.innerHTML=D.elite[i]+(have?' ✓':ready?' ↑':'')+'<br><small>'+D.pairs[i].map(j=>D.units[j]).join(' + ')+'</small>'
@@ -156,16 +170,9 @@ canvas.onclick=e=>{
  refresh()
 }
 $('#hire').onclick=()=>{if(gold<R.recruit_price)return;gold-=R.recruit_price;stock+=R.recruit_count;tone(600,.16,950);refresh();tip('빠른 합성은 가운데 고급 병사와 빈자리를 차례로 누르세요. 일반 병사는 왼쪽에서 선택하세요.')}
-$('#book').onclick=()=>{
- $('#veil').hidden=false
- $('article').innerHTML='<strong>목표 영웅 선택</strong><p>원하는 영웅의 조합표를 전장에 표시합니다. 기존 병력은 유지됩니다.</p><div id="roster"></div>'
- for(let h of D.heroes){
- let b=document.createElement('button');b.innerHTML=h.name+'<br><small>'+['광역 포격','근접 범위','원거리 속사'][h.role]+' · '+h.ultimate+'</small>'
- if(h.id===goal)b.className='active'
- b.onclick=()=>{goal=h.id;$('#veil').hidden=true;refresh();tip(h.name+' · 각 조합에 필요한 일반 병사를 배치하고 고급 병사 버튼을 누르세요.')}
- $('#roster').append(b)
- }
-}
+$('#book').onclick=()=>gallery()
+$('#region').onclick=()=>gallery(3)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook()})
 $('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;$('#sound').textContent=muted?'소리 끔':'소리 켬';tone(500)}
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ 재개':'Ⅱ 정지';refresh()}
@@ -182,14 +189,14 @@ function finish(win){
 function spawn(){
  let path=paths[serial++%3],boss=count===1&&R.boss_waves.includes(wave),fast=!boss&&serial%4===0
  let life=Math.round((24+wave*9+wave*wave*4)*(boss?11:fast?.63:1))
- enemies.push({path,boss,fast,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
+ enemies.push({path,boss,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
  count--;spawnAt=time+.78-wave*.033
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
 function hit(e,d,color){
  if(e.life<=0)return
  e.life-=d;e.flash=time+.09
- if(e.life<=0){gold+=R.kill_gold;burst(e.pos,color,27);refresh()}
+ if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);burst(e.pos,color,27);refresh()}
 }
 function attack(u,e){
  let special=u.h&&++u.shots%4===0,area=u.h?.role===0?56:u.h?.role===1?48:0
@@ -254,58 +261,33 @@ function tick(dt){
  }
 }
 function figure(u){
- let [x,y]=u.pos,bad=!!u.path,hero=u.t===2,frank=hero&&u.id===20,pet=u.pet
- let a=bad?u.fast?'#ba75ff':'#f05447':u.color,dark='#141729'
- let scale=u.boss?1.6:bad?u.fast?.62:.78:pet?.58:hero?1.16:u.t?.97:.84
- c.save();c.translate(x,y);c.scale(scale*(u.face||1),scale)
- oval(0,0,22,7,'#12162680')
- let wind=Math.max(0,1-(time-(u.fire??-10))*4),swing=Math.sin(wind*3.14)
- let walk=bad?Math.sin(time*13+x*.024):0
- for(let j of [-1,1])line([[j*5,-12],[j*7+j*walk*5,-3]],7,dark)
- c.translate(swing*5,Math.sin(time*4+x)*1.3-Math.abs(walk)*3)
- c.rotate(bad?.18:swing*.21)
- let armor=grad(-34,30,frank?'#f5ffff':a,dark)
- if(hero||bad)line([[-9,-26],[-23,-34],[-28,-17+walk*4],[-39,-7+Math.sin(time*5)*4],[-5,-12]],2,dark,armor)
- line([[-11,-24],[9,-25],[14,-7],[0,-4],[-14,-8]],2,dark,armor)
- line([[-10,-14],[10,-14]],3,'#f8bc59')
- oval(-11,-23,7,6,dark);oval(-12,-24,6,4,a)
- oval(0,-36,16,15,dark);oval(1,-36,14,13,pet?'#d8ffda':bad?'#392039':'#f9bf86')
- for(let j of [-1,1]){
- oval(3+6*j,-34,bad?3:2.2,3.5,pet?dark:bad?'#ffcb39':'#142239')
- if(!bad)oval(3+6*j,-35,.9,1,'white')
- if(bad||hero&&!frank)line([[10*j,-40],[18*j,-44],[20*j,-56],[6*j,-46]],1,dark,grad(-55,14,'#fffcb0','#ad5727'))
- }
- if(!pet){
- if(frank){
- line([[-14,-25],[-21,-34],[-16,-49],[-6,-56],[12,-53],[18,-41],[9,-45],[5,-36],[1,-45],[-9,-39],[-11,-21]],2,'#764123',grad(-53,24,'#fff8ab','#ee9b22'))
- line([[-12,-46],[-5,-50],[5,-50]],2,'#fff9c9')
- }else{
- line([[-16,-30],[-17,-43],[-8,-51],[2,-54],[15,-46],[17,-39],[-8,-40]],2,dark,armor)
- line([[-10,-40],[15,-39]],2,hero?'#ffda68':a)
- if(u.t||u.boss)line([[-2,-50],[-7,-60],[-19,-56],[-22,-49],[-12,-54],[0,-49]],1,dark,hero?'#ffda64':a)
- }
- }
- if(!bad&&!pet){
- c.save();c.translate(15,-18);c.rotate(.14+swing*1.18)
- line([[0,8],[0,-26]],5,dark)
- if(frank||u.id>=4){
- line([[0,8],[0,-25]],2,'#ffe4a0');glow(0,-28,17,a+'bb');oval(0,-28,6,6,a);oval(-1,-29,3,3,'white')
- }else if(u.id===1&&!hero){
- line([[-4,-24],[6,-15],[7,-4],[-4,7]],3,'#edb352');line([[-4,-24],[-4,7]],1,'white')
- }else{
- line([[-3,-6],[0,-34],[5,-25],[4,-6]],1,dark,'#e3ffff');line([[-6,-6],[7,-6]],3,'#f9ba46')
- }
- oval(0,0,4,4,'#ffd397');c.restore()
- }
+ const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
+ const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id:u.id+24+(u.t===1?8:0)
+ const size=bad?(u.boss?94:u.fast?42:49):u.pet?38:hero?83:u.t?68:55
+ const pulse=Math.sin(time*3.2+x*.08),walk=bad?Math.sin(time*13+x*.024):0
+ c.save();c.translate(x,y)
+ oval(0,1,size*.4,size*.103,'#0d102066');oval(0,0,size*.27,size*.07,'#05061777')
+ if(hero||u.boss)glow(0,-size*.34,size*.65,(hero?u.color:'#ff4934')+'77')
+ // Discrete movement and cast FX preserve the painted silhouette.
+ c.scale(u.face||1,1)
+ c.translate(0,bad?-Math.abs(walk)*3:u.pet?pulse*3:0)
+ tile(c,id,-size/2,-size+3,size,size)
+ if(!bad&&time-u.fire<.25)glow(size*.32,-size*.5,22,u.color+'cf')
  c.restore()
  if(bad){
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
- let w=u.boss?76:34;c.fillStyle=dark;c.fillRect(x-w/2-1,y-62*scale-1,w+2,6)
- c.fillStyle=u.boss?'#ff9034':'#ff5d67';c.fillRect(x-w/2,y-62*scale,w*u.life/u.max,4)
- }else if(!pet)label(x,y+17,u.name,hero?'#ffe683':'#efffff',hero?16:13)
+ let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
+ c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
+ }else if(!u.pet)label(x,y+16,u.name,hero?'#ffe683':'#efffff',hero?16:13)
 }
 function draw(){
+ if(!ready)return
  c.drawImage(back,0,0)
+ for(let k=0;k<39;k++){
+ let x=(k*197+Math.sin(k+time)*16+1440)%1440,y=66+(k*243+time*(10+k%15))%575
+ oval(x,y,2+k%3,1+k%2,themes[stage][3]+'ad')
+ }
+ rune(1342,382,'#34ebfb',true)
  for(let [x,y] of D.slots){
  let occupied=units.some(u=>u.pos[0]===x&&u.pos[1]===y)
  oval(x,y+3,23,13,'#1c322f99');oval(x,y,22,13,occupied?'#ffcc65':mode===null?'#efdfabac':'#98ffdd')
@@ -313,7 +295,7 @@ function draw(){
  if(!occupied){line([[x-5,y],[x+5,y]],2,'#fff6d8');line([[x,y-5],[x,y+5]],2,'#fff6d8')}
  }
  for(let [i,road] of D.paths.entries()){
- let [x,y]=road[0];glow(x,y-15,32+8*Math.sin(time*4),'#ff563b99');label(x,y+30,'입구 '+(i+1))
+ let [x,y]=road[0];rune(x,y,'#ff6336');label(x,y+30,'입구 '+(i+1))
  }
  label(1355,442,'성문  '+hp)
  if(selected){
@@ -353,4 +335,15 @@ function frame(now){
  draw();requestAnimationFrame(frame)
 }
 tip('① 병사 모집  →  ② 병종과 빈자리 선택  →  ③ 조합표에서 합성  →  전투 시작')
-refresh();requestAnimationFrame(frame)
+const icons=new Map()
+function icon(id){
+ if(!icons.has(id)){
+ let cv=document.createElement('canvas');cv.width=cv.height=112
+ tile(cv.getContext('2d'),id,0,0,112,112);icons.set(id,cv)
+ }
+ return icons.get(id)
+}
+loaded.then(()=>{
+ ready=true;paintBoard();refresh();requestAnimationFrame(frame)
+ if(seasonal!==undefined)tip('★ '+themes[seasonal][0]+' 진행 중 · 왼쪽 위 전장 메뉴에서 참여하세요.')
+})

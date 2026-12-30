@@ -1,0 +1,85 @@
+const themes=[
+ ['단풍 산성','조선','단청 성문과 붉은 단풍','#ffa647'],
+ ['벚꽃 참배길','일본','벚꽃비와 주홍빛 도리이','#ffbacc'],
+ ['죽림 관문','중국','대나무 숲과 한나라 군기','#baff76'],
+ ['전류의 밤','미국','뉴욕 발전소와 푸른 코일','#7cfbff'],
+ ['백합의 성채','프랑스','라벤더 정원과 푸른 첨탑','#d7b4ff'],
+ ['올림포스','그리스 신화','구름 위의 대리석 신전','#ffd055'],
+ ['얼음 피오르','북유럽 신화','바이킹 전당과 빙하','#d6fffe'],
+ ['태양의 묘역','이집트 신화','나일강과 모래에 묻힌 석상','#ffdd93'],
+ ['아발론의 숲','브리튼 전설','오래된 참나무와 요정의 폐허','#eaff89'],
+ ['생명의 연구소','고딕 판타지','산속 고성과 영혼을 깨우는 배양관','#5bfab3'],
+ ['여명의 회랑','천상계','천사 석상과 황금빛 구름','#fff28e'],
+ ['산호 용궁','동아시아 설화','해저 궁전과 비취색 물결','#5bfaff'],
+ ['호박 달밤','10월','호박귀신 · 처치 시 추가 금화','#ffab39'],
+ ['붉은 등불제','2월','등불 요괴 · 처치 시 추가 금화','#ffe278'],
+ ['별빛 설원','12월','눈사람 · 처치 시 추가 금화','#e6ffff'],
+ ['파도 축제','7~8월','파도용 · 처치 시 추가 금화','#a0faff']
+]
+const homes=[0,3,1,2,3,0,2,4,4,2,5,5,5,6,7,2,0,10,11,8,9]
+const titles=['불멸의 수군','번개의 설계자','두 자루의 검','청룡언월도','빛의 발명가','별을 읽는 자','동풍의 책사','대포의 황제','백합의 성녀','붉은 비장','천둥의 왕','방패의 여신','태양의 명궁','폭풍의 망치','저승의 인도자','화과산 대성','부적의 도사','새벽의 대천사','동쪽의 수호신','아발론의 현자','망자를 깨우는 박사']
+const enemyNames=['망자','꼬마 악마','가시충','화염 마왕','서리 군주','호박귀신','등불 요괴','눈사람','파도용']
+const seasonal=({2:13,7:15,8:15,10:12,12:14})[new Date().getMonth()+1]
+const sheets={}
+for(let [name,src] of Object.entries(ART)){
+ let img=new Image();img.src=src;sheets[name]=img
+}
+const loaded=Promise.all(Object.values(sheets).map(i=>i.decode()))
+let stage=0,ready=false
+function tile(g,id,x,y,w,h,map=false){
+ const n=map?2:4,rows=map?2:3,im=sheets[(map?'m':'s')+Math.floor(id/(n*rows))]
+ if(!im.naturalWidth)return
+ const sw=im.width/n,sh=im.height/rows,pad=map?3:1
+ g.drawImage(im,id%n*sw+pad,Math.floor(id/n)%rows*sh+pad,sw-pad*2,sh-pad*2,x,y,w,h)
+}
+function portrait(id,map=false){
+ const cv=document.createElement('canvas')
+ cv.width=360;cv.height=map?202:360
+ tile(cv.getContext('2d'),id,0,0,cv.width,cv.height,map)
+ return cv
+}
+function closeBook(){if(!over)$('#veil').hidden=true}
+function gallery(tab=0){
+ if(over)return
+ $('#veil').hidden=false
+ const pane=$('article')
+ pane.innerHTML='<section id="tabs"><strong>황혼의 산성</strong><button>영웅</button><button>병사</button><button>마물과 소환수</button><button>전장</button><button>닫기 ×</button></section><div class="spread"><aside></aside><div id="cards"></div></div>'
+ pane.querySelectorAll('button').forEach((b,i)=>{
+ b.className=i===tab?'active':''
+ b.onclick=i===4?closeBook:()=>gallery(i)
+ })
+ const cards=$('#cards'),map=tab===3
+ const names=[D.heroes.map(h=>h.name),D.units.concat(D.elite),enemyNames,themes.map(t=>t[0])][tab]
+ const ids=names.map((_,i)=>map?i:tab===2?i<3?21+i:39+i:tab===1?24+i:i)
+ function show(i){
+ const info=$('aside'),h=tab===0?D.heroes[i]:null,t=themes[map?i:homes[i]]
+ Array.from(cards.children).forEach((b,k)=>b.classList.toggle('active',k===i))
+ info.replaceChildren(portrait(ids[i],map))
+ let description=map?t[2]:h?h.skill+'　✦　'+h.ultimate:tab===1?i<8?'모집한 병사를 배치할 때 선택':D.pairs[i-8].map(j=>D.units[j]).join(' + '):['프랑켄슈타인의 소환수','기본 적','빠른 적','5웨이브 보스','10웨이브 보스',...themes.slice(12).map(v=>v[0])][i]
+ let tag=map?(i>=12?'축제 · ':'')+t[1]:h?titles[i]:tab===1?(i<8?'일반 병사':'고급 병사'):'마물 도감'
+ info.insertAdjacentHTML('beforeend','<small>'+tag+'</small><strong>'+names[i]+'</strong><div>'+description+'</div>')
+ function action(text,fn,locked=false){
+ let b=document.createElement('button');b.textContent=text;b.className='gold';b.onclick=fn;b.disabled=locked;info.append(b)
+ }
+ if(h){
+ info.insertAdjacentHTML('beforeend','<small>'+h.elites.map(k=>D.elite[k]).join(' + ')+'</small>')
+ action('조합 목표로 선택',()=>{goal=i;refresh();closeBook();tip(h.name+' · 조합표의 고급 병사와 빈자리를 차례로 누르세요.')})
+ action(playing?'교전 중 전장 변경 불가':t[0]+'에서 시작',()=>{goal=i;chooseStage(homes[i])},playing)
+ }
+ if(map){
+ info.insertAdjacentHTML('beforeend','<small>'+(i>=12?(i===seasonal?'축제 진행 중 · 보너스 +6 G':'연습 개방 · 시즌 중 +6 G'):D.heroes.filter(v=>homes[v.id]===i).map(v=>v.name).join(' · '))+'</small>')
+ action(playing?'웨이브 종료 후 이동':'이 전장으로 이동',()=>chooseStage(i),playing)
+ }
+ }
+ cards.className=map?'maps':''
+ names.forEach((name,i)=>{
+ let b=document.createElement('button');b.append(portrait(ids[i],map),document.createTextNode(map&&i===seasonal?'★ '+name:name))
+ b.onclick=()=>show(i);cards.append(b)
+ })
+ show(map?stage:tab===0?goal:0)
+}
+function chooseStage(i){
+ if(playing||!ready)return
+ stage=i;paintBoard();closeBook();refresh()
+ tip(themes[i][0]+' · '+themes[i][2]+(i>=12&&seasonal!==i?' (연습 모드)':''))
+}

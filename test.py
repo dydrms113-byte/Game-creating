@@ -7,7 +7,29 @@ with sync_playwright() as p:
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.set_content(Path('index.html').read_text())
- t.wait_for_timeout(300)
+ t.wait_for_function('ready')
+ t.evaluate('''()=>{
+ for(let tab=0;tab<4;tab++){
+ gallery(tab)
+ if($('#cards').children.length!==[21,18,9,16][tab])throw Error('gallery')
+ for(let card of $('#cards').children)card.click()
+ closeBook()
+ }
+ for(let i=0;i<16;i++){
+ chooseStage(i)
+ if(stage!==i||D.slots.some(([x,y])=>x<30||x>1410||y<118||y>610))throw Error('slots '+i)
+ for(let p of paths){
+ if(p.total<800||p.d.some((x,j)=>j>0&&x<=p.d[j-1]))throw Error('route '+i)
+ }
+ count=3;serial=2;spawn()
+ let e=enemies.pop(),before=gold
+ if(e.festival!==(i>=12))throw Error('festival')
+ hit(e,10000,'#ff0000')
+ if(gold-before!==(i===seasonal?12:6))throw Error('reward')
+ gold=before;fx.length=0;draw()
+ }
+ chooseStage(0);count=0;serial=0
+ }''')
  t.evaluate('''()=>{
  for(let h of D.heroes){
  goal=h.id;stock=6;refresh()
