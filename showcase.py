@@ -39,12 +39,48 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
       tick(1/48);tick(1/48);draw()
     }
     }""")
+    motion='--motion' in sys.argv
+    if motion:
+        t.evaluate("""()=>{
+          window.requestAnimationFrame=()=>{}
+          window.renderFrame=i=>{
+            window.stampTime=i/24
+            if(i%72===0){
+              muted=true
+              units.length=enemies.length=fx.length=0
+              const scene=i/72
+              const [id,level,life,offset]=[[3,4,80,75],[1,6,95,20],[0,5,130,70],[20,10,49,63]][scene]
+              time=0;serial=scene===1?3:0;wave=level;count=1;playing=true;gold=350;seals=1
+              const hero=create(2,id,D.slots[18]);goal=id;ascend(hero)
+              selected=null;fx.length=0
+              spawn()
+              const enemy=enemies[0]
+              enemy.left=enemy.path.total-enemy.path.d[5]-offset
+              enemy.life=life
+              pathPosition(enemy)
+              hero.next=.25
+              zoomTo(2,[790,331]);pan(790,331)
+              window.fallen=false
+              muted=false;refresh()
+            }
+            for(let step=0;step<2;step++){
+              if(!over)tick(1/48)
+              else if(curtain)updateCurtain(1/48)
+            }
+            if(over)$('#veil').hidden=true
+            if(fx.some(f=>f.fall))window.fallen=true
+            if(i%72===71&&!window.fallen)throw Error('missed death '+i)
+            tip('동작 시연 · '+units[0].name+'   /   '+['꼬마 악마','가시충','화염 마왕','서리 군주'][Math.floor(i/72)])
+            draw()
+          }
+        }""")
     video='--video' in sys.argv
     if video:
         enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',tmp+'/scene.mp4'],stdin=subprocess.PIPE)
     for i in range(288):
         t.evaluate('i=>renderFrame(i)',i)
-        if i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
+        if motion and i in [18,83,183,265]:t.screenshot(path=['sweep.png','coil.png','collapse.png','fallen.png'][i//72])
+        if not motion and i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
         if video: enc.stdin.write(t.screenshot(type='jpeg',quality=96))
     if video:
         enc.stdin.close()
@@ -58,6 +94,6 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
           for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
           return btoa(s)
         }""")
-        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','showcase.mp4'],input=base64.b64decode(pcm),check=True)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
     assert not errors,errors
     b.close()

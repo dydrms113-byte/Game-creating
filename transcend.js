@@ -106,7 +106,7 @@ function ascensionRing(u){
 }
 function advance(){
  if(!over||wave!==10||hp<=0||expedition)return
- expedition=true;over=false;closeBook();refresh()
+ endScene();expedition=true;over=false;closeBook();refresh()
  tip('초월 원정 · 11~15 웨이브 · 정예 적과 최종 보스를 막으세요.')
 }
 function gateDamage(e){

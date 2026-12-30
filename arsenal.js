@@ -70,7 +70,7 @@ function triggerFinale(f){
  if(f.kind==='wind'||f.kind==='orb')e.slow=time+3
  if(f.kind==='soul')e.mark=time+4
  if(f.kind==='arrow'||f.kind==='shell'){e.burn=time+3.1;e.ember=time+.5}
- hit(e,d,f.color)
+ hit(e,d,f.color,f.kind,f.origin)
  if(n++<10)flare(elements[f.kind],center(e),48,.27,f.face,.019*n)
  }
  playHit(f.kind,f.pos[0],.53,true)

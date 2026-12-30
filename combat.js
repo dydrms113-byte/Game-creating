@@ -34,13 +34,14 @@ function animateCast(u,target,delay){
  u.wind=time;u.fire=time+delay
 }
 function projectile(u,e,kind,damage,delay,flight,extra={}){
- const from=[u.pos[0]+(u.face||1)*(u.pet?9:18),u.pos[1]-(u.pet?18:u.t===2?38:25)]
+ const from=u.h?heroSocket(u):[u.pos[0]+(u.face||1)*(u.pet?9:18),u.pos[1]-(u.pet?18:u.t===2?38:25)]
  fx.push({tier:u.ascended?3:u.t||0,kind,from,target:e,pos:center(e),damage,color:u.color,start:time+delay,dur:flight,...extra})
 }
 function attack(u,e){
  const n=cadence(u),special=n>0&&++u.shots%n===0,kind=technique(u)
  const delay=Math.min(.16,u.rate*.23)
  animateCast(u,e,delay)
+ if(u.h)startMotion(u,!!special)
  if(kind==='cut'||kind==='arrow')playHit(kind==='cut'?'swing':'string',u.pos[0],special?.21:.105)
  if(kind==='shell')playHit('shell',u.pos[0],u.h?.26:.14)
  const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
@@ -68,7 +69,7 @@ function ultimate(u){
  const [kind,color,power]=disciplines[u.id]
  u.cd=u.ascended?(u.id===19?10:16):21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
  playHit('charge',u.pos[0],.32,true)
- u.casting=time+.53
+ startMotion(u,true,true)
  fx.push({sigil:true,hero:u.id,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
  if(u.ascended)prepareFinisher(u,alive)
  else fx.push({invoke:true,art:elements[kind],kind:kind==='arc'?'bolt':kind,pos:[...alive[0].pos],
@@ -124,7 +125,7 @@ function impact(f){
  if(hero===9&&v.boss)damage*=1.65
  if(hero===17&&v.life<v.max/2)damage*=2
  }
- hit(v,damage,col)
+ hit(v,damage,col,f.kind,f.from)
  }
  blastFeedback(f)
  if(f.special||id!==undefined||f.tier>=2&&f.kind==='cut'){
@@ -151,6 +152,7 @@ function updatePet(f,dt){
 function combatStep(dt){
  for(const f of [...fx]){
  if(f.start>time)continue
+ if(f.fall&&!f.landed&&time-f.start>=f.dur*.52)fallSound(f)
  if(f.finale&&!f.landed&&time-f.start>=f.dur*.44)triggerFinale(f)
  if(f.redirect&&f.target.life<=0){
  const replacement=enemies.find(v=>v.life>0&&dist(f.target.pos,v.pos)<=165)
@@ -187,7 +189,8 @@ function drawEffect(f,k){
  }else if(kind==='cut'){
  const reach=Math.hypot(dx,dy)
  c.save();c.translate(a,b);c.rotate(angle)
- for(let j=0;j<13;j++){
+ if(f.caster?.h)meleeTrail(f,k,reach,weight)
+ else for(let j=0;j<13;j++){
  const t=j/13,v=-1.9+1.6*k+t*1.12
  c.beginPath();c.arc(0,0,reach,v,v+.105)
  c.strokeStyle=col;c.lineWidth=(1+9*t)*weight;c.stroke()
@@ -221,7 +224,7 @@ function drawEffect(f,k){
  }
 }
 function moveEnemy(e,dt){
- if(time<e.burn&&time>=e.ember){hit(e,15,'#ff9538');e.ember+=.5}
+ if(time<e.burn&&time>=e.ember){hit(e,15,'#ff9538','fire');e.ember+=.5}
  if(e.life<=0)return
  const push=Math.min(e.push||0,dt*260)
  e.push=(e.push||0)-push
@@ -242,6 +245,7 @@ function pathPosition(e){
  if(Math.abs(q[0]-p[0])>3)e.face=Math.sign(q[0]-p[0])
 }
 function poseFrame(u){
+ if(u.h)return motionAt(u)?.frame||'s'
  if(u.path)return ['s','strike','recover','charge'][Math.floor((u.stride||0)/(u.boss?63:35)*4)%4]
  if(time>=u.wind&&time-u.fire<.275){
  if(time<u.fire)return 'charge'
@@ -250,17 +254,19 @@ function poseFrame(u){
  return 's'
 }
 function pose(u,id,size){
+ const motion=u.h&&motionAt(u)
+ if(motion)return animateHero(u,id,size,motion)
  const frame=poseFrame(u)
  const offset=u.path?-Math.abs(Math.sin((u.stride||0)/(u.boss?63:35)*tau))*2.4:0
  if(!u.path&&frame!=='s'){
  const age=time-u.fire
- const kind=technique(u),cast=time<u.casting
- const stride=(kind==='cut'?14:kind==='shell'?-7:kind==='arrow'?-3:5)*(cast?1.4:1)
+ const kind=technique(u)
+ const stride=(kind==='cut'?14:kind==='shell'?-7:kind==='arrow'?-3:5)
 
  const t=age<0?(time-u.wind)/(u.fire-u.wind):age/.275
  const shift=age<0?-3*t:stride*Math.sin(Math.PI*Math.sqrt(t))-3*(1-t)
  const up=kind==='soul'||kind==='orb'||kind==='light'||kind==='bolt'
- c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*(up?(cast?15:6):kind==='cut'?4:1))
+ c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*(up?6:kind==='cut'?4:1))
  }
  if(time<u.brace){
  const t=1-(u.brace-time)/.19

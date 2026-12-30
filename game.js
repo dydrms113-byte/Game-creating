@@ -169,6 +169,7 @@ $('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ 재개':'Ⅱ 정지';refresh()}
 $('#go').onclick=()=>{
+ if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
  wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
@@ -176,6 +177,7 @@ $('#go').onclick=()=>{
 }
 function finish(win){
  over=true;$('#veil').hidden=false
+ if(win)showLastFall()
  $('article').innerHTML='<strong>'+(win?'산성을 지켜냈습니다':'성문이 무너졌습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
  $('article button').onclick=()=>location.reload()
  if(win&&!expedition){
@@ -195,7 +197,7 @@ function spawn(){
  count--;spawnAt=time+.78-wave*.033
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
-function hit(e,d,color){
+function hit(e,d,color,kind='impact',from=null){
  if(e.life<=0)return
  d*=time<e.mark?1.35:1
  if(e.prep)e.remaining-=d
@@ -206,7 +208,7 @@ function hit(e,d,color){
  e.life-=d;e.flash=time+.105
  damageNumber(e,d)
  fx.push({pos:center(e),color,start:time,dur:.29,sparks:true})
- if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);burst(e.pos,color,27);refresh()}
+ if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
 }
 function tick(dt){
  time+=dt
@@ -252,7 +254,7 @@ function figure(u){
  c.scale(u.face||1,1)
  if(u.pet)c.translate(0,pulse*3)
  pose(u,id,size)
- if(!bad&&time>=u.fire&&time-u.fire<.18)glow(size*.32,-size*.5,22,u.color+'cf')
+ if(!hero&&!bad&&time>=u.fire&&time-u.fire<.18)glow(size*.32,-size*.5,22,u.color+'cf')
  c.restore()
 }
 function figureInfo(u){
@@ -301,9 +303,11 @@ function draw(){
  const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
  .map(f=>spellVolume(f,clamp01((time-f.start)/f.dur)))
  for(const render of volumes)render(false)
- for(const u of actors)figure(u)
+ const bodies=fx.filter(f=>f.fall&&visible(f))
+ const scene=bodies.length?[...actors,...bodies].sort((a,b)=>a.pos[1]-b.pos[1]):actors
+ for(const u of scene)u.fall?drawFall(u):figure(u)
  for(let f of fx){
- if(f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
+ if(f.fall||f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
  if(f.flare)drawSignature(f,k)
@@ -326,6 +330,7 @@ function draw(){
 let last=performance.now()
 function frame(now){
  let left=Math.min(.1,(now-last)/1000)*speed;last=now
+ if(over&&curtain)updateCurtain(left/speed)
  while(left>0&&!over&&!paused&&$('#veil').hidden){let dt=Math.min(left,.025);tick(dt);left-=dt}
  draw();requestAnimationFrame(frame)
 }

@@ -120,6 +120,8 @@ function silhouette(u){
  const {mask}=sprite(id,phase,Math.max(1,Math.round(size*canvas.width/1440*camera.zoom)))
  c.save()
  c.translate(...u.pos)
+ const pose=u.h&&motionAt(u)
+ if(pose)c.translate(pose.x*(u.face||1),0)
  c.save()
  c.transform(u.face||1,0,-.43,-.26,0,0)
  c.globalAlpha=.37
