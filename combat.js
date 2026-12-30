@@ -42,8 +42,9 @@ function attack(u,e){
  const delay=Math.min(.16,u.rate*.23)
  animateCast(u,e,delay)
  const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
- const radius=special?115:u.h?.role===0?56:u.h?.role===1?48:0
+ const radius=u.ascended&&u.id===7&&special?175:special?115:u.ascended&&u.id===5?64:u.h?.role===0?56:u.h?.role===1?48:0
  projectile(u,e,kind,u.damage*(special?2:1),delay,flight,{radius,special:special?u.h.skill:'',caster:u})
+ if(u.ascended)extraShots(u,e,special,delay,flight)
  u.next=time+u.rate*(time<u.haste?.62:1)
 }
 function raise(u,n){
@@ -58,15 +59,16 @@ function ultimate(u){
  const alive=enemies.filter(e=>e.life>0)
  if(!u||!u.h||u.cd>0||paused||!playing||!alive.length)return tip('적이 나타나면 사용하세요.')
  const [kind,color,power]=disciplines[u.id]
- u.cd=21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
+ u.cd=u.ascended&&u.id===19?10:21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
  tone(110,.4,790)
  fx.push({sigil:true,hero:u.id,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
- if(u.id===20)raise(u,5)
+ if(u.id===20)raise(u,u.ascended?8:5)
  else{
  if(u.id===4)u.haste=time+5
  if(u.id===8)hp=Math.min(R.gate_hp,hp+2)
  const repeats=({2:2,5:3,7:2,9:3,15:2})[u.id]||1
  alive.forEach((e,i)=>{
+ if(u.ascended&&u.id===0)projectile(u,e,'wave',85,.57+i*.012,.23,{ult:0,from:[e.pos[0]+155,e.pos[1]-16]})
  for(let j=0;j<repeats;j++){
  const lag=.26+Math.min(i,12)*.028+j*.155
  const from=kind==='cut'?[e.pos[0]+(j%2?65:-65),e.pos[1]+24]:
@@ -93,7 +95,7 @@ function impact(f){
  if(id===10&&e.boss||id===17&&e.life<e.max/2)f.damage*=1.65
  }
  const targets=[e,...(f.radius?enemies.filter(v=>v!==e&&v.life>0&&dist(v.pos,e.pos)<=f.radius):[])]
- if(f.special&&f.caster.id===20)raise(f.caster,1)
+ if(f.special&&f.caster.id===20)raise(f.caster,f.caster.ascended?2:1)
  if(f.special&&[1,10,13].includes(f.caster.id)){
  let last=e
  for(let [i,v] of targets.slice(1,5).entries()){
@@ -102,7 +104,16 @@ function impact(f){
  }
  targets.length=1
  }
- for(let v of targets)hit(v,f.damage,col)
+ for(let v of targets){
+ let damage=f.damage
+ if(f.caster?.ascended){
+ const hero=f.caster.id
+ empoweredHit(hero,v,f.special)
+ if(hero===9&&v.boss)damage*=1.65
+ if(hero===17&&v.life<v.max/2)damage*=2
+ }
+ hit(v,damage,col)
+ }
  if(f.special||id!==undefined||f.kind==='shell'||f.kind==='cut'){
  const radius=id!==undefined?52:f.special?43:27
  fx.push({style:f.kind,pos:center(e),text:f.special,start:time,dur:.37,color:col,radius,direction:f.from[0]<e.pos[0]?1:-1})
@@ -192,7 +203,7 @@ function moveEnemy(e,dt){
  if(e.life<=0)return
  const push=Math.min(e.push||0,dt*260)
  e.push=(e.push||0)-push
- const travel=dt*e.v*(time<e.stun?0:time<e.slow?.45:1)
+ const travel=dt*e.v*(time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
  e.stride=(e.stride||0)+travel
  e.left=Math.min(e.path.total,e.left+push-travel)
 }
@@ -237,7 +248,7 @@ function measurePoses(){
  const buffer=document.createElement('canvas')
  buffer.width=buffer.height=128
  const g=buffer.getContext('2d',{willReadFrequently:true})
- for(let id=0;id<48;id++){
+ for(let id=0;id<69;id++){
  for(let pose of ['s','charge','strike','recover']){
  g.clearRect(0,0,128,128)
  tile(g,id,0,0,128,128,false,pose)

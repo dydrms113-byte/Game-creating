@@ -9,7 +9,7 @@ with sync_playwright() as p:
  t.set_content(Path('index.html').read_text())
  t.wait_for_function('ready')
  t.evaluate('''()=>{
- if(soles.size!==192||Math.max(...soles.values())>.4)throw Error('missing pose')
+ if(soles.size!==276||Math.max(...soles.values())>.4)throw Error('missing pose')
  playing=true
  for(let id=0;id<21;id++){
  const u=create(2,id,D.slots[20])
@@ -27,9 +27,9 @@ with sync_playwright() as p:
  playing=false;hp=20;serial=0;time=0;refresh()
  }''')
  t.evaluate('''()=>{
- for(let tab=0;tab<4;tab++){
+ for(let tab=0;tab<5;tab++){
  gallery(tab)
- if($('#cards').children.length!==[21,18,9,16][tab])throw Error('gallery')
+ if($('#cards').children.length!==[21,18,9,16,21][tab])throw Error('gallery')
  for(let card of $('#cards').children)card.click()
  closeBook()
  }

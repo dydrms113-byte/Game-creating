@@ -81,15 +81,17 @@ function ingredients(t,id){
  return found
 }
 $('#return').onclick=()=>{
- if(!selected||playing||paused)return
+ if(!selected||selected.ascended||playing||paused)return
  units.splice(units.indexOf(selected),1);stock+=[1,2,6][selected.t];selected=null
  tip('회수한 병력을 대기 병사로 돌려보냈습니다.');refresh()
 }
 function refresh(){
- $('#return').disabled=!selected||playing||paused
+ $('#return').disabled=!selected||selected.ascended||playing||paused
+ $('#ascend').textContent='✦ 초월 '+seals
+ $('#ascend').classList.toggle('lit',seals>0&&gold>=price)
 
- $('#status').textContent='성문  '+hp+' / 20       ◆  '+gold+' G       대기 병사  '+stock+'명       웨이브  '+wave+' / 10'
- $('#go').disabled=playing||paused;$('#go').textContent=playing?'교전 중':R.boss_waves.includes(wave+1)?'보스 도전 ▸':'전투 시작 ▸'
+ $('#status').textContent='성문  '+hp+' / 20       ◆  '+gold+' G       대기 병사  '+stock+'명     '+(expedition?'원정 ':'웨이브 ')+wave+' / '+maxWave()
+ $('#go').disabled=playing||paused;$('#go').textContent=playing?'교전 중':bossWave(wave+1)?'보스 도전 ▸':'전투 시작 ▸'
  $('#hire').disabled=gold<R.recruit_price
  $('#troops').innerHTML=D.units.map((n,i)=>'<button class="'+(mode===i?'active':'')+'" style="color:'+colors[i]+'">'+n+' '+available(0,i).length+'</button>').join('')
  Array.from($('#troops').children).forEach((b,i)=>b.onclick=()=>{
@@ -159,6 +161,7 @@ canvas.onclick=e=>{
  refresh()
 }
 $('#hire').onclick=()=>{if(gold<R.recruit_price)return;gold-=R.recruit_price;stock+=R.recruit_count;tone(600,.16,950);refresh();tip('빠른 합성은 가운데 고급 병사와 빈자리를 차례로 누르세요. 일반 병사는 왼쪽에서 선택하세요.')}
+$('#ascend').onclick=()=>gallery(4)
 $('#book').onclick=()=>gallery()
 $('#region').onclick=()=>gallery(3)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook()})
@@ -167,24 +170,34 @@ $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ 재개':'Ⅱ 정지';refresh()}
 $('#go').onclick=()=>{
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
+ for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
  wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
- tip(R.boss_waves.includes(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'성문을 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
+ tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'성문을 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
 function finish(win){
  over=true;$('#veil').hidden=false
- $('article').innerHTML='<strong>'+(win?'산성을 지켜냈습니다':'성문이 무너졌습니다')+'</strong><p>웨이브 '+wave+' / 10　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
+ $('article').innerHTML='<strong>'+(win?'산성을 지켜냈습니다':'성문이 무너졌습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
  $('article button').onclick=()=>location.reload()
+ if(win&&!expedition){
+ $('article').insertAdjacentHTML('beforeend',' <button id="continue" class="mint">초월 원정 · 11~15 웨이브 ▸</button>')
+ $('#continue').onclick=advance
+ }
 }
 function spawn(){
- let path=paths[serial++%3],boss=count===1&&R.boss_waves.includes(wave),fast=!boss&&serial%4===0
+ let path=paths[serial++%3],boss=count===1&&bossWave(wave),fast=!boss&&serial%4===0
  let life=Math.round((24+wave*9+wave*wave*4)*(boss?11:fast?.63:1))
- enemies.push({path,boss,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
+ const elite=expedition&&!boss&&serial%5===0
+ if(elite)life=Math.round(life*1.75)
+ const abyss=boss&&wave===15
+ if(abyss)life=Math.round(life*1.6)
+ enemies.push({path,boss,elite,abyss,phase:0,shield:0,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
  count--;spawnAt=time+.78-wave*.033
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
 function hit(e,d,color){
  if(e.life<=0)return
  d*=time<e.mark?1.35:1
+ d=abyssGuard(e,d)
  e.life-=d;e.flash=time+.105
  damageNumber(e,d)
  fx.push({pos:center(e),color,start:time,dur:.29,sparks:true})
@@ -196,7 +209,7 @@ function tick(dt){
  for(let e of enemies){
  if(e.life<=0)continue
  moveEnemy(e,dt);if(e.life<=0)continue
- if(e.left<=0){e.life=0;hp=Math.max(0,hp-(e.boss?10:1));refresh();if(!hp)return finish(false);continue}
+ if(e.left<=0){e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
  pathPosition(e)
  }
  enemies.sort((a,b)=>a.left-b.left)
@@ -209,16 +222,17 @@ function tick(dt){
  if(playing&&!count&&!enemies.length){
  playing=false
  for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet)fx.splice(i,1)
- gold+=R.wave_gold;refresh()
- if(wave===R.waves)finish(true)
+ awardWave();gold+=R.wave_gold;refresh()
+ if(wave===maxWave())finish(true)
+ else if(sealWaves.includes(wave))tip('✦ 초월 인장 획득 · 영웅을 선택하고 상단 초월 버튼을 누르세요.')
  else tip('웨이브 방어 성공  +50 G  ·  다음 전투를 준비하세요.')
  }
 }
 function appearance(u){
  const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
- const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id:u.id+24+(u.t===1?8:0)
+ const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id+(u.ascended?48:0):u.id+24+(u.t===1?8:0)
  const depth=1+(y-350)*.00025
- const size=(bad?(u.boss?104:u.fast?46:55):u.pet?43:hero?94:u.t?73:60)*depth
+ const size=(bad?(u.abyss?131:u.boss?104:u.elite?68:u.fast?46:55):u.pet?43:u.ascended?(u.id===0?131:111):hero?94:u.t?73:60)*depth
  return {id,size}
 }
 function figure(u){
@@ -236,11 +250,12 @@ function figure(u){
  c.restore()
  if(bad){
  const state=time<u.stun?'기절':time<u.burn?'화상':time<u.mark?'표식':time<u.slow?'감속':''
- if(state)label(x,y-size-8,state,'#ffdfa3',12)
+ if(u.shield>0)drawGuard(u,size)
+ if(state)label(x,y-size-16,state,'#ffdfa3',12)
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
- c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
- }else if(!u.pet)label(x,y+16,u.name,hero?'#ffe683':'#efffff',(hero?16:13)/Math.sqrt(camera.zoom))
+ c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':u.elite?'#ffd357':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
+ }else if(!u.pet)label(x,y+16,(u.ascended?'✦ ':'')+u.name,u.ascended?'#ffcc58':hero?'#ffe683':'#efffff',(hero?16:13)/Math.sqrt(camera.zoom))
 }
 function draw(){
  if(!ready)return
@@ -261,7 +276,7 @@ function draw(){
  let [x,y]=selected.pos;c.strokeStyle='#a5ffe5';c.lineWidth=2;oval(x,y,selected.range,selected.range,'#70ffcf22');c.stroke();glow(x,y,40,'#8dffeca8')
  }
  const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(visible).sort((a,b)=>a.pos[1]-b.pos[1])
- for(const u of actors)silhouette(u)
+ for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  for(const u of actors)figure(u)
  for(let f of fx){

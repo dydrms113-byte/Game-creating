@@ -24,9 +24,18 @@ const sheets={}
 for(let [name,src] of Object.entries(ART)){
  let img=new Image();img.src=src;sheets[name]=img
 }
-const loaded=Promise.all(Object.values(sheets).map(i=>i.decode()))
+const loaded=Promise.all(Object.entries(sheets).map(async ([name,img])=>{
+ await img.decode()
+ if(name.startsWith('ascend'))sheets[name]=prepareAtlas(img)
+}))
 let stage=0,ready=false
 function tile(g,id,x,y,w,h,map=false,pose='s'){
+ if(!map&&id>=48){
+ const hero=id-48,atlas=sheets['ascend'+Math.floor(hero/3)]
+ const sw=atlas.width/4,sh=atlas.height/3
+ g.drawImage(atlas,phaseColumn[pose]*sw+1,(hero%3)*sh+1,sw-2,sh-2,x,y,w,h)
+ return
+ }
  if(map&&sheets['land'+id]){
  g.drawImage(sheets['land'+id],x,y,w,h);return
  }
@@ -46,24 +55,29 @@ function gallery(tab=0){
  if(over)return
  $('#veil').hidden=false
  const pane=$('article')
- pane.innerHTML='<section id="tabs"><strong>황혼의 산성</strong><button>영웅</button><button>병사</button><button>마물과 소환수</button><button>전장</button><button>닫기 ×</button></section><div class="spread"><aside></aside><div id="cards"></div></div>'
+ pane.innerHTML='<section id="tabs"><strong>황혼의 산성</strong><button>영웅</button><button>병사</button><button>마물과 소환수</button><button>전장</button><button>✦ 초월</button><button>닫기 ×</button></section><div class="spread"><aside></aside><div id="cards"></div></div>'
  pane.querySelectorAll('button').forEach((b,i)=>{
  b.className=i===tab?'active':''
- b.onclick=i===4?closeBook:()=>gallery(i)
+ b.onclick=i===5?closeBook:()=>gallery(i)
  })
  const cards=$('#cards'),map=tab===3
- const names=[D.heroes.map(h=>h.name),D.units.concat(D.elite),enemyNames,themes.map(t=>t[0])][tab]
- const ids=names.map((_,i)=>map?i:tab===2?i<3?21+i:39+i:tab===1?24+i:i)
+ const names=[D.heroes.map(h=>h.name),D.units.concat(D.elite),enemyNames,themes.map(t=>t[0]),D.heroes.map(h=>h.name)][tab]
+ const ids=names.map((_,i)=>tab===4?48+i:map?i:tab===2?i<3?21+i:39+i:tab===1?24+i:i)
  function show(i){
  const info=$('aside'),h=tab===0?D.heroes[i]:null,t=themes[map?i:homes[i]]
  Array.from(cards.children).forEach((b,k)=>b.classList.toggle('active',k===i))
  info.replaceChildren(portrait(ids[i],map))
  let description=map?t[2]:h?h.skill+'　✦　'+h.ultimate:tab===1?i<8?'모집한 병사를 배치할 때 선택':D.pairs[i-8].map(j=>D.units[j]).join(' + '):['프랑켄슈타인의 소환수','기본 적','빠른 적','5웨이브 보스','10웨이브 보스',...themes.slice(12).map(v=>v[0])][i]
  let tag=map?(i>=12?'축제 · ':'')+t[1]:h?titles[i]:tab===1?(i<8?'일반 병사':'고급 병사'):'마물 도감'
+ if(tab===4){
+ tag=ascensions[i][0]
+ description='<b>'+ascensions[i][1]+'</b><br>'+ascensions[i][2]
+ }
  info.insertAdjacentHTML('beforeend','<small>'+tag+'</small><strong>'+names[i]+'</strong><div>'+description+'</div>')
  function action(text,fn,locked=false){
  let b=document.createElement('button');b.textContent=text;b.className='gold';b.onclick=fn;b.disabled=locked;info.append(b)
  }
+ if(tab===4)ascensionPanel(i,info,action)
  if(h){
  info.insertAdjacentHTML('beforeend','<small>'+disciplines[i][3]+'</small>')
  info.insertAdjacentHTML('beforeend','<small>'+h.elites.map(k=>D.elite[k]).join(' + ')+'</small>')
@@ -75,12 +89,12 @@ function gallery(tab=0){
  action(playing?'웨이브 종료 후 이동':'이 전장으로 이동',()=>chooseStage(i),playing)
  }
  }
- cards.className=map?'maps':''
+ cards.className=map?'maps':tab===4?'ascended':''
  names.forEach((name,i)=>{
  let b=document.createElement('button');b.append(portrait(ids[i],map),document.createTextNode(map&&i===seasonal?'★ '+name:name))
  b.onclick=()=>show(i);cards.append(b)
  })
- show(map?stage:tab===0?goal:0)
+ show(map?stage:tab===4?(selected?.h?selected.id:units.find(u=>u.h&&!u.ascended)?.id??0):tab===0?goal:0)
 }
 function chooseStage(i){
  if(playing||!ready)return

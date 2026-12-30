@@ -39,7 +39,7 @@ function setupCamera(){
  window.addEventListener('resize',fitView)
  $('#zoom').onclick=()=>{
  const [x,y]=selected?.pos||[camera.x,camera.zoom===1?335:camera.y]
- zoomTo((levels.indexOf(camera.zoom)+1)%levels.length,[x,y-(selected?30:0)])
+ zoomTo((levels.indexOf(camera.zoom)+1)%levels.length,[x,y-(selected?.ascended?58:selected?30:0)])
  }
  canvas.onwheel=e=>{
  e.preventDefault()
