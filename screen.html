@@ -10,9 +10,10 @@ footer{bottom:0;height:20%;justify-content:space-between}button{font:inherit;fon
 button:hover,.active{border-color:#ffda7d;color:#ffe09a;background:#365666}button:disabled{opacity:.52;cursor:default}.gold{background:linear-gradient(#ffe190,#ce8936);border-color:#ffdd87;color:#321e14}.mint{background:linear-gradient(#238378,#145055);border-color:#62e3bc}
 #troops{display:grid;grid-template-columns:repeat(4,1fr);gap:.4cqw}#troops button{width:7cqw;padding:.45cqw .2cqw}#recipe{width:42cqw}nav{margin-top:.56cqw}nav button{flex:1;font-size:1cqw;padding:.55cqw .12cqw}#actions{display:grid;gap:.42cqw;width:13cqw}
 #tip{position:absolute;bottom:21%;left:50%;transform:translateX(-50%);background:#081c26e6;border:1px solid #a89c6d;padding:.46cqw 1.2cqw;border-radius:2cqw;pointer-events:none;white-space:nowrap}
+.zoomed #tip{top:9%;bottom:auto;left:1%;transform:none;font-size:.93cqw;background:#081c26bf}
 #veil{position:absolute;inset:0;background:#06131dc9;display:grid;place-items:center}#veil[hidden]{display:none}article{background:#102731;border:1px solid #dbae61;padding:2cqw;border-radius:1cqw;text-align:center}#roster{display:grid;grid-template-columns:repeat(3,1fr);gap:.45cqw;margin:1cqw}#roster button{width:20cqw}p{line-height:1.8}
 body{font-size:min(1.08vw,1.92vh)}
-header{gap:.95cqw;padding:0 1.2cqw}
+header{gap:.65cqw;padding:0 1.2cqw}
 article{background:linear-gradient(130deg,#15333e,#0b1724);padding:1.5cqw}
 #tabs{margin-bottom:1.4cqw}#tabs strong{margin-right:auto}
 .spread{display:flex;gap:2cqw;align-items:center}
@@ -31,7 +32,7 @@ aside button{width:90%}
 #troops button{font-size:1cqw;padding:.32cqw 0}
 #troops{margin-top:.4cqw}
 </style><main><canvas width="1440" height="810"></canvas>
-<header><button class="gold" id="region">전장 · 단풍 산성 ▾</button><span id="status"></span><button id="return" disabled>회수</button><button id="sound">소리 끔</button><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
+<header><button class="gold" id="region">전장 · 단풍 산성 ▾</button><span id="status"></span><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><button id="sound">소리 끔</button><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
 <div id="tip"></div>
 <footer><div><section><b>일반 병사</b><small>선택 후 빈자리에 배치</small></section><div id="troops"></div></div>
 <div id="recipe"></div><div id="actions"><button id="hire" class="gold">병사 4명 모집 · 50</button><button id="book">영웅 선택 · 21명</button><button id="skill" class="mint">궁극기</button></div></footer>

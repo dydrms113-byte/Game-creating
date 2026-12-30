@@ -219,20 +219,20 @@ function pathPosition(e){
  e.pos=m.map((v,j)=>(p[j]+2*v+q[j])/4)
  if(Math.abs(q[0]-p[0])>3)e.face=Math.sign(q[0]-p[0])
 }
+function poseFrame(u){
+ if(u.path)return ['s','charge','s','strike'][Math.floor((u.stride||0)/(u.boss?63:35)*4)%4]
+ if(time>=u.wind&&time-u.fire<.16)return time<u.fire?'charge':'strike'
+ return 's'
+}
 function pose(u,id,size){
- const age=time-u.fire
- let frame='s',offset=0
- if(u.path){
- const phase=(u.stride||0)/(u.boss?63:35)
- frame=['s','charge','s','strike'][Math.floor(phase*4)%4]
- offset=-Math.abs(Math.sin(phase*tau))*2.4
- }else if(time>=u.wind&&age<.16){
- frame=age<0?'charge':'strike'
- const t=age<0?(time-u.wind)/(u.fire-u.wind):age/.16
+ const frame=poseFrame(u)
+ const offset=u.path?-Math.abs(Math.sin((u.stride||0)/(u.boss?63:35)*tau))*2.4:0
+ if(!u.path&&frame!=='s'){
+ const age=time-u.fire,t=age<0?(time-u.wind)/(u.fire-u.wind):age/.16
  c.translate(age<0?-3*Math.sin(Math.PI*t):6*Math.sin(Math.PI*t),0)
  }
  if(time<u.flash)c.translate(-3,0)
- tile(c,id,-size/2,-size+size*soles.get(frame+id)+offset,size,size,false,frame)
+ drawSprite(u,id,frame,size,offset)
  if(frame==='charge'&&!u.path)glow(size*.18,-size*.53,19,u.color+'bb')
 }
 

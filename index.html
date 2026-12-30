@@ -10,9 +10,10 @@ footer{bottom:0;height:20%;justify-content:space-between}button{font:inherit;fon
 button:hover,.active{border-color:#ffda7d;color:#ffe09a;background:#365666}button:disabled{opacity:.52;cursor:default}.gold{background:linear-gradient(#ffe190,#ce8936);border-color:#ffdd87;color:#321e14}.mint{background:linear-gradient(#238378,#145055);border-color:#62e3bc}
 #troops{display:grid;grid-template-columns:repeat(4,1fr);gap:.4cqw}#troops button{width:7cqw;padding:.45cqw .2cqw}#recipe{width:42cqw}nav{margin-top:.56cqw}nav button{flex:1;font-size:1cqw;padding:.55cqw .12cqw}#actions{display:grid;gap:.42cqw;width:13cqw}
 #tip{position:absolute;bottom:21%;left:50%;transform:translateX(-50%);background:#081c26e6;border:1px solid #a89c6d;padding:.46cqw 1.2cqw;border-radius:2cqw;pointer-events:none;white-space:nowrap}
+.zoomed #tip{top:9%;bottom:auto;left:1%;transform:none;font-size:.93cqw;background:#081c26bf}
 #veil{position:absolute;inset:0;background:#06131dc9;display:grid;place-items:center}#veil[hidden]{display:none}article{background:#102731;border:1px solid #dbae61;padding:2cqw;border-radius:1cqw;text-align:center}#roster{display:grid;grid-template-columns:repeat(3,1fr);gap:.45cqw;margin:1cqw}#roster button{width:20cqw}p{line-height:1.8}
 body{font-size:min(1.08vw,1.92vh)}
-header{gap:.95cqw;padding:0 1.2cqw}
+header{gap:.65cqw;padding:0 1.2cqw}
 article{background:linear-gradient(130deg,#15333e,#0b1724);padding:1.5cqw}
 #tabs{margin-bottom:1.4cqw}#tabs strong{margin-right:auto}
 .spread{display:flex;gap:2cqw;align-items:center}
@@ -31,7 +32,7 @@ aside button{width:90%}
 #troops button{font-size:1cqw;padding:.32cqw 0}
 #troops{margin-top:.4cqw}
 </style><main><canvas width="1440" height="810"></canvas>
-<header><button class="gold" id="region">전장 · 단풍 산성 ▾</button><span id="status"></span><button id="return" disabled>회수</button><button id="sound">소리 끔</button><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
+<header><button class="gold" id="region">전장 · 단풍 산성 ▾</button><span id="status"></span><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><button id="sound">소리 끔</button><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
 <div id="tip"></div>
 <footer><div><section><b>일반 병사</b><small>선택 후 빈자리에 배치</small></section><div id="troops"></div></div>
 <div id="recipe"></div><div id="actions"><button id="hire" class="gold">병사 4명 모집 · 50</button><button id="book">영웅 선택 · 21명</button><button id="skill" class="mint">궁극기</button></div></footer>
@@ -947,6 +948,143 @@ aside button{width:90%}
     "upgrade_multiplier": 2.3
   }
 };
+// Logical coordinates stay at 1440 x 810. Only the world camera zooms.
+const camera={zoom:1,x:720,y:356}
+const levels=[1,1.5,2.5]
+let drag=null,skipClick=false
+const sprites=new Map()
+function fitView(){
+ const width=Math.min(3840,Math.max(1,Math.round(canvas.getBoundingClientRect().width*devicePixelRatio)))
+ if(width===canvas.width)return
+ canvas.width=width
+ canvas.height=Math.round(width*9/16)
+ sprites.clear()
+}
+function localPoint(event){
+ const r=canvas.getBoundingClientRect()
+ return [(event.clientX-r.left)*1440/r.width,(event.clientY-r.top)*810/r.height]
+}
+function worldPoint(event){
+ const [x,y]=localPoint(event)
+ return [camera.x+(x-720)/camera.zoom,camera.y+(y-356)/camera.zoom]
+}
+function pan(x,y){
+ const w=720/camera.zoom,h=292/camera.zoom
+ camera.x=Math.max(w,Math.min(1440-w,x))
+ camera.y=Math.max(64+h,Math.min(648-h,y))
+}
+function zoomTo(level,focus){
+ const z=levels[level]
+ if(!z||camera.zoom===z)return
+ camera.zoom=z
+ document.querySelector("main").classList.toggle("zoomed",z>1)
+ pan(...focus)
+ sprites.clear()
+ $('#zoom').textContent='확대 '+z+'×'
+ canvas.style.cursor=z===1?'pointer':'grab'
+}
+function setupCamera(){
+ fitView()
+ new ResizeObserver(fitView).observe(canvas)
+ window.addEventListener('resize',fitView)
+ $('#zoom').onclick=()=>{
+ const [x,y]=selected?.pos||[camera.x,camera.zoom===1?335:camera.y]
+ zoomTo((levels.indexOf(camera.zoom)+1)%levels.length,[x,y-(selected?30:0)])
+ }
+ canvas.onwheel=e=>{
+ e.preventDefault()
+ const [x,y]=worldPoint(e),[a,b]=localPoint(e)
+ const index=levels.indexOf(camera.zoom)-Math.sign(e.deltaY),z=levels[index]
+ if(z)zoomTo(index,[x-(a-720)/z,y-(b-356)/z])
+ }
+ canvas.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ skipClick=false
+ if(camera.zoom===1)return
+ canvas.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,at:localPoint(e),x:camera.x,y:camera.y}
+ }
+ canvas.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return
+ const p=localPoint(e)
+ if(!skipClick&&dist(p,drag.at)<5)return
+ skipClick=true
+ pan(drag.x+(drag.at[0]-p[0])/camera.zoom,drag.y+(drag.at[1]-p[1])/camera.zoom)
+ }
+ canvas.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null}
+}
+function startScene(){
+ const sx=canvas.width/1440,sy=canvas.height/810
+ c.save()
+ c.setTransform(sx,0,0,sy,0,0)
+ c.beginPath();c.rect(0,63,1440,586);c.clip()
+ c.translate(720,356);c.scale(camera.zoom,camera.zoom);c.translate(-camera.x,-camera.y)
+}
+// Cache at actual display size to avoid repeated, fractional texture filtering.
+function sprite(id,phase,n){
+ const key=phase+':'+id+':'+n
+ if(sprites.has(key))return sprites.get(key)
+ const cv=document.createElement('canvas')
+ cv.width=cv.height=n
+ const g=cv.getContext('2d',{willReadFrequently:true})
+ g.imageSmoothingQuality='high'
+ tile(g,id,0,0,n,n,false,phase)
+ const image=g.getImageData(0,0,n,n),out=image.data,src=out.slice()
+ // Alpha-aware local contrast. Avoid pulling black from transparent texels.
+ const step=n*4
+ for(let y=1;y<n-1;y++){
+ const light=1.095-y/n*.145
+ for(let x=1;x<n-1;x++){
+ const i=y*step+x*4,a=i+3
+ if(src[a]<10)continue
+ const edge=1-(src[a-step]+src[a-4])/510
+ const weight=.16*Math.min(src[a-step],src[a+step],src[a-4],src[a+4])/255
+ for(let j=i;j<i+3;j++){
+ const detail=4*src[j]-src[j-4]-src[j+4]-src[j-step]-src[j+step]
+ out[j]=src[j]*light+detail*weight+edge*(j===i+2?35:54)
+ }
+ }
+ }
+ g.putImageData(image,0,0)
+ const mask=document.createElement('canvas')
+ mask.width=mask.height=n
+ const m=mask.getContext('2d')
+ m.drawImage(cv,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#110d25';m.fillRect(0,0,n,n)
+ const result={cv,mask}
+ sprites.set(key,result)
+ return result
+}
+function drawSprite(u,id,phase,size,offset){
+ const transform=c.getTransform()
+ const n=Math.max(1,Math.round(size*Math.abs(transform.a)))
+ const {cv,mask}=sprite(id,phase,n)
+ const left=-Math.floor(n/2),base=Math.round(n*soles.get(phase+id))
+ c.save()
+ c.setTransform(Math.sign(transform.a),0,0,1,Math.round(transform.e),Math.round(transform.f))
+ c.drawImage(cv,left,-n+base+Math.round(offset*transform.d))
+ c.restore()
+}
+function silhouette(u){
+ const {size,id}=appearance(u)
+ const phase=poseFrame(u)
+ const {mask}=sprite(id,phase,Math.max(1,Math.round(size*canvas.width/1440*camera.zoom)))
+ c.save()
+ c.translate(...u.pos)
+ c.save()
+ c.transform(u.face||1,0,-.43,-.26,0,0)
+ c.globalAlpha=.37
+ c.drawImage(mask,-size/2,-size+size*soles.get(phase+id),size,size)
+ c.restore()
+ c.scale(1,.32)
+ glow(0,1,size*.49,'#0b081adc')
+ c.restore()
+}
+function visible(u){
+ const [x,y]=u.pos
+ return Math.abs(x-camera.x)<720/camera.zoom+100 &&
+ Math.abs(y-camera.y-45)<292/camera.zoom+105
+}
+
 // One profile per hero, in game-data order. Effects apply on contact.
 const disciplines=[
  ['shell','#59dafa',140,'함포 일제 사격 · 적을 2초간 감속'],
@@ -1168,20 +1306,20 @@ function pathPosition(e){
  e.pos=m.map((v,j)=>(p[j]+2*v+q[j])/4)
  if(Math.abs(q[0]-p[0])>3)e.face=Math.sign(q[0]-p[0])
 }
+function poseFrame(u){
+ if(u.path)return ['s','charge','s','strike'][Math.floor((u.stride||0)/(u.boss?63:35)*4)%4]
+ if(time>=u.wind&&time-u.fire<.16)return time<u.fire?'charge':'strike'
+ return 's'
+}
 function pose(u,id,size){
- const age=time-u.fire
- let frame='s',offset=0
- if(u.path){
- const phase=(u.stride||0)/(u.boss?63:35)
- frame=['s','charge','s','strike'][Math.floor(phase*4)%4]
- offset=-Math.abs(Math.sin(phase*tau))*2.4
- }else if(time>=u.wind&&age<.16){
- frame=age<0?'charge':'strike'
- const t=age<0?(time-u.wind)/(u.fire-u.wind):age/.16
+ const frame=poseFrame(u)
+ const offset=u.path?-Math.abs(Math.sin((u.stride||0)/(u.boss?63:35)*tau))*2.4:0
+ if(!u.path&&frame!=='s'){
+ const age=time-u.fire,t=age<0?(time-u.wind)/(u.fire-u.wind):age/.16
  c.translate(age<0?-3*Math.sin(Math.PI*t):6*Math.sin(Math.PI*t),0)
  }
  if(time<u.flash)c.translate(-3,0)
- tile(c,id,-size/2,-size+size*soles.get(frame+id)+offset,size,size,false,frame)
+ drawSprite(u,id,frame,size,offset)
  if(frame==='charge'&&!u.path)glow(size*.18,-size*.53,19,u.color+'bb')
 }
 
@@ -1446,7 +1584,8 @@ function merge(t,id){
 }
 canvas.onclick=e=>{
  if(paused||over)return
- let r=canvas.getBoundingClientRect(),p=[(e.clientX-r.left)*1440/r.width,(e.clientY-r.top)*810/r.height]
+ if(skipClick)return
+ let p=worldPoint(e)
  let pos=D.slots.find(s=>dist(p,s)<30)||units.find(u=>dist(p,[u.pos[0],u.pos[1]-32])<23)?.pos
  let unit=units.find(u=>u.pos===pos)
  if(unit){manual=true;selected=unit;mode=null;tip(unit.name+' · 사거리 '+unit.range+' · 빈자리로 이동 가능'+(unit.h?' · '+unit.h.skill+' / '+unit.h.ultimate:''))}
@@ -1520,13 +1659,19 @@ function tick(dt){
  else tip('웨이브 방어 성공  +50 G  ·  다음 전투를 준비하세요.')
  }
 }
-function figure(u){
+function appearance(u){
  const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
  const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id:u.id+24+(u.t===1?8:0)
- const size=bad?(u.boss?94:u.fast?42:49):u.pet?38:hero?83:u.t?68:55
+ const depth=1+(y-350)*.00025
+ const size=(bad?(u.boss?104:u.fast?46:55):u.pet?43:hero?94:u.t?73:60)*depth
+ return {id,size}
+}
+function figure(u){
+ const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
+ const {id,size}=appearance(u)
  const pulse=Math.sin(time*3.2+x*.08)
  c.save();c.translate(x,y)
- oval(0,1,size*.4,size*.103,'#0d102066');oval(0,0,size*.27,size*.07,'#05061777')
+
  if(hero||u.boss)glow(0,-size*.34,size*.65,(hero?u.color:'#ff4934')+'77')
  // Discrete movement and cast FX preserve the painted silhouette.
  c.scale(u.face||1,1)
@@ -1540,11 +1685,13 @@ function figure(u){
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
  c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
- }else if(!u.pet)label(x,y+16,u.name,hero?'#ffe683':'#efffff',hero?16:13)
+ }else if(!u.pet)label(x,y+16,u.name,hero?'#ffe683':'#efffff',(hero?16:13)/Math.sqrt(camera.zoom))
 }
 function draw(){
  if(!ready)return
+ startScene()
  c.drawImage(back,0,0)
+ c.fillStyle='#13173522';c.fillRect(0,63,1440,586)
  for(let k=0;k<39;k++){
  let x=(k*197+Math.sin(k+time)*16+1440)%1440,y=66+(k*243+time*(10+k%15))%575
  oval(x,y,2+k%3,1+k%2,themes[stage][3]+'ad')
@@ -1563,7 +1710,9 @@ function draw(){
  if(selected){
  let [x,y]=selected.pos;c.strokeStyle='#a5ffe5';c.lineWidth=2;oval(x,y,selected.range,selected.range,'#70ffcf22');c.stroke();glow(x,y,40,'#8dffeca8')
  }
- for(let u of [...units,...enemies,...fx.filter(f=>f.pet)].sort((a,b)=>a.pos[1]-b.pos[1]))figure(u)
+ const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(visible).sort((a,b)=>a.pos[1]-b.pos[1])
+ for(const u of actors)silhouette(u)
+ for(const u of actors)figure(u)
  for(let f of fx){
  if(f.pet||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
@@ -1577,6 +1726,7 @@ function draw(){
  }
  c.restore()
  }
+ c.restore()
 }
 let last=performance.now()
 function frame(now){
@@ -1594,7 +1744,7 @@ function icon(id){
  return icons.get(id)
 }
 loaded.then(()=>{
- measurePoses();ready=true;paintBoard();refresh();requestAnimationFrame(frame)
+ setupCamera();measurePoses();ready=true;paintBoard();refresh();requestAnimationFrame(frame)
  if(seasonal!==undefined)tip('★ '+themes[seasonal][0]+' 진행 중 · 왼쪽 위 전장 메뉴에서 참여하세요.')
 })
 </script></html>

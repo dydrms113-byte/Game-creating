@@ -150,7 +150,8 @@ function merge(t,id){
 }
 canvas.onclick=e=>{
  if(paused||over)return
- let r=canvas.getBoundingClientRect(),p=[(e.clientX-r.left)*1440/r.width,(e.clientY-r.top)*810/r.height]
+ if(skipClick)return
+ let p=worldPoint(e)
  let pos=D.slots.find(s=>dist(p,s)<30)||units.find(u=>dist(p,[u.pos[0],u.pos[1]-32])<23)?.pos
  let unit=units.find(u=>u.pos===pos)
  if(unit){manual=true;selected=unit;mode=null;tip(unit.name+' · 사거리 '+unit.range+' · 빈자리로 이동 가능'+(unit.h?' · '+unit.h.skill+' / '+unit.h.ultimate:''))}
@@ -224,13 +225,19 @@ function tick(dt){
  else tip('웨이브 방어 성공  +50 G  ·  다음 전투를 준비하세요.')
  }
 }
-function figure(u){
+function appearance(u){
  const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
  const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id:u.id+24+(u.t===1?8:0)
- const size=bad?(u.boss?94:u.fast?42:49):u.pet?38:hero?83:u.t?68:55
+ const depth=1+(y-350)*.00025
+ const size=(bad?(u.boss?104:u.fast?46:55):u.pet?43:hero?94:u.t?73:60)*depth
+ return {id,size}
+}
+function figure(u){
+ const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
+ const {id,size}=appearance(u)
  const pulse=Math.sin(time*3.2+x*.08)
  c.save();c.translate(x,y)
- oval(0,1,size*.4,size*.103,'#0d102066');oval(0,0,size*.27,size*.07,'#05061777')
+
  if(hero||u.boss)glow(0,-size*.34,size*.65,(hero?u.color:'#ff4934')+'77')
  // Discrete movement and cast FX preserve the painted silhouette.
  c.scale(u.face||1,1)
@@ -244,11 +251,13 @@ function figure(u){
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
  c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
- }else if(!u.pet)label(x,y+16,u.name,hero?'#ffe683':'#efffff',hero?16:13)
+ }else if(!u.pet)label(x,y+16,u.name,hero?'#ffe683':'#efffff',(hero?16:13)/Math.sqrt(camera.zoom))
 }
 function draw(){
  if(!ready)return
+ startScene()
  c.drawImage(back,0,0)
+ c.fillStyle='#13173522';c.fillRect(0,63,1440,586)
  for(let k=0;k<39;k++){
  let x=(k*197+Math.sin(k+time)*16+1440)%1440,y=66+(k*243+time*(10+k%15))%575
  oval(x,y,2+k%3,1+k%2,themes[stage][3]+'ad')
@@ -267,7 +276,9 @@ function draw(){
  if(selected){
  let [x,y]=selected.pos;c.strokeStyle='#a5ffe5';c.lineWidth=2;oval(x,y,selected.range,selected.range,'#70ffcf22');c.stroke();glow(x,y,40,'#8dffeca8')
  }
- for(let u of [...units,...enemies,...fx.filter(f=>f.pet)].sort((a,b)=>a.pos[1]-b.pos[1]))figure(u)
+ const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(visible).sort((a,b)=>a.pos[1]-b.pos[1])
+ for(const u of actors)silhouette(u)
+ for(const u of actors)figure(u)
  for(let f of fx){
  if(f.pet||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
@@ -281,6 +292,7 @@ function draw(){
  }
  c.restore()
  }
+ c.restore()
 }
 let last=performance.now()
 function frame(now){
@@ -298,6 +310,6 @@ function icon(id){
  return icons.get(id)
 }
 loaded.then(()=>{
- measurePoses();ready=true;paintBoard();refresh();requestAnimationFrame(frame)
+ setupCamera();measurePoses();ready=true;paintBoard();refresh();requestAnimationFrame(frame)
  if(seasonal!==undefined)tip('★ '+themes[seasonal][0]+' 진행 중 · 왼쪽 위 전장 메뉴에서 참여하세요.')
 })

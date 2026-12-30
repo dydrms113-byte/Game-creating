@@ -77,6 +77,8 @@ with sync_playwright() as p:
  }''')
  assert t.evaluate('[units.map(u=>u.name),hp,wave,stock]')==[['프랑켄슈타인','이순신','관우','궁수','기술공'],20,1,0]
  if '--video' in sys.argv:
+  t.set_viewport_size({'width':1920,'height':1080})
+  t.wait_for_function('canvas.width===1920')
   t.evaluate('''()=>{
    while(playing)tick(.025)
    paused=false
@@ -87,15 +89,21 @@ with sync_playwright() as p:
    for(let i=0;i<276;i++)tick(.025)
    paused=true
   }''')
-  enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart','combat.mp4'],stdin=subprocess.PIPE)
+  enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-crf','15','-pix_fmt','yuv420p','-movflags','+faststart','combat.mp4'],stdin=subprocess.PIPE)
   for i in range(360):
+   if i==10:t.evaluate('zoomTo(1,[630,354])')
+   if i==82:t.evaluate('zoomTo(2,[630,335])')
+   if i==218:t.evaluate('zoomTo(1,[735,360])')
+   if i==310:t.evaluate('zoomTo(0,[720,356])')
    if i in (14,141,230):
     t.evaluate('j=>{paused=false;selected=units[j];refresh();$("#skill").click();paused=true}',(14,141,230).index(i))
    t.evaluate('()=>{tick(1/48);tick(1/48);draw()}')
    if i==151:t.screenshot(path='battle.png')
-   enc.stdin.write(t.screenshot(type='jpeg',quality=90))
+   enc.stdin.write(t.screenshot(type='jpeg',quality=97))
   enc.stdin.close()
   assert enc.wait()==0
+  t.set_viewport_size({"width":1440,"height":810})
+  t.wait_for_function("canvas.width===1440")
  print(t.evaluate('[units.map(u=>u.name),hp,wave,stock]'))
  print(t.evaluate('''()=>{let out=[];paused=false;refresh();for(let j=0;j<10&&!over;j++){if(!playing){
  if(wave===5||wave===7||wave===8){
