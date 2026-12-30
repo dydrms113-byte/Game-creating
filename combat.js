@@ -1,0 +1,259 @@
+// One profile per hero, in game-data order. Effects apply on contact.
+const disciplines=[
+ ['shell','#59dafa',140,'함포 일제 사격 · 적을 2초간 감속'],
+ ['arc','#77cfff',130,'연쇄 전류 · 0.7초간 마비'],
+ ['cut','#ffe5c6',105,'교차 참격 · 두 번 타격'],
+ ['cut','#52ffac',185,'청룡의 일격 · 밀어내기'],
+ ['arc','#ffc149',100,'전력 방출 · 5초간 공격 가속'],
+ ['arrow','#71edff',64,'연노 · 세 발 연속 사격'],
+ ['wind','#caffc5',115,'회오리 · 밀어내고 3초간 감속'],
+ ['shell','#ff9849',95,'시간차 포격 · 두 번 폭발'],
+ ['light','#fff5a1',100,'성광 · 성문 내구도 2 회복'],
+ ['cut','#ff6556',71,'붉은 난무 · 삼연격'],
+ ['bolt','#cba9ff',145,'낙뢰 · 보스 추가 피해'],
+ ['light','#ffda7b',145,'방패 충격 · 1.2초 기절'],
+ ['arrow','#ffb534',100,'태양의 화살 · 지속 화상'],
+ ['bolt','#8dffff',170,'망치 낙뢰 · 기절과 밀어내기'],
+ ['orb','#c497ff',115,'죽음의 표식 · 5초간 받는 피해 증가'],
+ ['cut','#ffcb59',97,'분신과 함께 두 번 타격'],
+ ['wind','#54ffe2',135,'도술 폭발 · 4초간 감속'],
+ ['light','#fff5b8',185,'심판 · 체력 절반 이하 추가 피해'],
+ ['wave','#4be9ff',110,'해일 · 밀어내고 4초간 감속'],
+ ['orb','#b091ff',142,'차원 구속 · 1초간 정지 후 감속'],
+ ['soul','#78ffbc',0,'망자 5기 · 5초간 적을 추적']
+]
+const clamp01=x=>Math.max(0,Math.min(1,x))
+const center=e=>[e.pos[0],e.pos[1]-(e.boss?42:21)]
+function technique(u){
+ if(u.pet)return 'soul'
+ if(u.h)return disciplines[u.id][0]
+ return (u.t?['cut','arrow','cut','orb','arc','orb','light','shell','cut','wind']:['cut','arrow','cut','cut','orb','shell','light','orb'])[u.id]
+}
+function animateCast(u,target,delay){
+ u.face=target.pos[0]<u.pos[0]?-1:1
+ u.wind=time;u.fire=time+delay
+}
+function projectile(u,e,kind,damage,delay,flight,extra={}){
+ const from=[u.pos[0]+(u.face||1)*(u.pet?9:18),u.pos[1]-(u.pet?18:u.t===2?38:25)]
+ fx.push({kind,from,target:e,pos:center(e),damage,color:u.color,start:time+delay,dur:flight,...extra})
+}
+function attack(u,e){
+ const special=u.h&&++u.shots%4===0,kind=technique(u)
+ const delay=Math.min(.16,u.rate*.23)
+ animateCast(u,e,delay)
+ const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
+ const radius=special?115:u.h?.role===0?56:u.h?.role===1?48:0
+ projectile(u,e,kind,u.damage*(special?2:1),delay,flight,{radius,special:special?u.h.skill:'',caster:u})
+ u.next=time+u.rate*(time<u.haste?.62:1)
+}
+function raise(u,n){
+ for(let i=0;i<n;i++){
+ const a=(i-(n-1)/2)*.53
+ const pos=[u.pos[0]+Math.sin(a)*70,u.pos[1]+Math.cos(a)*34]
+ fx.push({start:time,dur:5,pet:true,pos,next:time+.22+i*.05,color:u.color})
+ burst(pos,u.color,26)
+ }
+}
+function ultimate(u){
+ const alive=enemies.filter(e=>e.life>0)
+ if(!u||!u.h||u.cd>0||paused||!playing||!alive.length)return tip('적이 나타나면 사용하세요.')
+ const [kind,color,power]=disciplines[u.id]
+ u.cd=21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
+ tone(110,.4,790)
+ fx.push({sigil:true,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
+ if(u.id===20)raise(u,5)
+ else{
+ if(u.id===4)u.haste=time+5
+ if(u.id===8)hp=Math.min(R.gate_hp,hp+2)
+ const repeats=({2:2,5:3,7:2,9:3,15:2})[u.id]||1
+ alive.forEach((e,i)=>{
+ for(let j=0;j<repeats;j++){
+ const lag=.26+Math.min(i,12)*.028+j*.155
+ const from=kind==='cut'?[e.pos[0]+(j%2?65:-65),e.pos[1]+24]:
+ kind==='wave'||kind==='wind'?[e.pos[0]+130,e.pos[1]-20]:
+ [e.pos[0]+(j%2?-54:54),e.pos[1]-175]
+ projectile(u,e,kind,power,lag,.17,{ult:u.id,from})
+ }
+ })
+ }
+ refresh()
+}
+function impact(f){
+ const e=f.target
+ if(e.life<=0)return
+ const col=f.color,id=f.ult
+ if(id!==undefined){
+ const slow=({0:2,6:3,16:4,18:4,19:3})[id]
+ const stun=({1:.7,11:1.2,13:.65,19:1})[id]
+ if(slow)e.slow=Math.max(e.slow||0,time+slow)
+ if(stun)e.stun=Math.max(e.stun||0,time+stun*(e.boss?.5:1))
+ if([3,6,13,18].includes(id))e.push=(e.push||0)+(e.boss?18:53)
+ if(id===12){e.burn=time+3.1;e.ember=time+.5}
+ if(id===14)e.mark=time+5
+ if(id===10&&e.boss||id===17&&e.life<e.max/2)f.damage*=1.65
+ }
+ const targets=[e,...(f.radius?enemies.filter(v=>v!==e&&v.life>0&&dist(v.pos,e.pos)<=f.radius):[])]
+ if(f.special&&f.caster.id===20)raise(f.caster,1)
+ if(f.special&&[1,10,13].includes(f.caster.id)){
+ let last=e
+ for(let [i,v] of targets.slice(1,5).entries()){
+ projectile(f.caster,v,'arc',f.damage,.06*i,.09,{from:center(last)})
+ last=v
+ }
+ targets.length=1
+ }
+ for(let v of targets)hit(v,f.damage,col)
+ if(f.radius||f.special||id!==undefined)burst(center(e),col,f.special?55:id!==undefined?39:23,f.special)
+ if(time>=(impact.nextSound||0)){
+ tone(f.kind==='shell'?136:f.kind==='cut'?510:730,.09,f.kind==='shell'?39:120)
+ impact.nextSound=time+.065
+ }
+}
+function updatePet(f,dt){
+ const target=enemies.find(v=>v.life>0)
+ if(!target)return
+ const [x,y]=target.pos
+ const a=f.start*27+time*1.4
+ const dest=[x+Math.cos(a)*44,y+Math.sin(a)*26]
+ const travel=Math.min(1,dt*270/Math.max(1,dist(f.pos,dest)))
+ f.pos=f.pos.map((p,i)=>p+(dest[i]-p)*travel)
+ f.face=x<f.pos[0]?-1:1
+ if(time>=f.next){
+ animateCast(f,target,.06)
+ projectile(f,target,'soul',16,.06,.14)
+ f.next=time+.52
+ }
+}
+function combatStep(dt){
+ for(const f of [...fx]){
+ if(f.start>time)continue
+ if(f.target)f.pos=center(f.target)
+ if(time-f.start>=f.dur){
+ fx.splice(fx.indexOf(f),1)
+ if(f.target)impact(f)
+ }else if(f.pet)updatePet(f,dt)
+ }
+}
+function drawEffect(f,k){
+ const [x,y]=f.pos,col=f.color
+ if(f.sigil){
+ c.save();c.translate(x,y);c.scale(1,.53);c.rotate(k*2)
+ const r=48+18*Math.sin(Math.PI*k)
+ glow(0,0,r,col+'88')
+ for(let j=0;j<2;j++){
+ c.beginPath();c.arc(0,0,r-j*9,0,tau);c.strokeStyle=col;c.lineWidth=2;c.stroke()
+ }
+ for(let j=0;j<8;j++){
+ c.rotate(tau/8);line([[-6,r-6],[0,r+9],[6,r-6]],2,'#fff5d6')
+ }
+ c.restore()
+ label(x,Math.max(94,y-86-24*k),f.text,col,22)
+ return
+ }
+ if(f.sparks){
+ for(let i=0;i<7;i++){
+ const a=i*2.4+f.start,r=(14+i*3)*Math.sqrt(k)
+ line([[x+r*Math.cos(a),y+r*Math.sin(a)+14*k*k],[x+r*1.35*Math.cos(a),y+r*1.35*Math.sin(a)+14*k*k]],2,col)
+ }
+ glow(x,y,25*(1-k),col+'ee')
+ if(f.text)label(x+14,y-26-k*26,f.text,'#fff3aa',15)
+ return
+ }
+ const [a,b]=f.from,kind=f.kind,dx=x-a,dy=y-b,angle=Math.atan2(dy,dx)
+ c.globalAlpha=1-.35*k
+ if(kind==='arc'||kind==='bolt'){
+ const p=Array.from({length:13},(_,j)=>{
+ const t=j/12,w=Math.sin(Math.PI*t)*Math.sin(j*17+Math.floor(time*45))*13
+ return [a+dx*t-Math.sin(angle)*w,b+dy*t+Math.cos(angle)*w]
+ })
+ line(p,10,col+'66');line(p,5,col);line(p,1.8,'white')
+ }else if(kind==='cut'){
+ const reach=Math.hypot(dx,dy)
+ c.save();c.translate(a,b);c.rotate(angle)
+ for(let j=0;j<13;j++){
+ const t=j/13,v=-1.9+1.6*k+t*1.12
+ c.beginPath();c.arc(0,0,reach,v,v+.105)
+ c.strokeStyle=col;c.lineWidth=1+9*t;c.stroke()
+ c.strokeStyle='#ffffef';c.lineWidth=4*t;c.stroke()
+ }
+ c.restore()
+ }else{
+ const arc=kind==='shell'?44:kind==='arrow'?6:15
+ const point=t=>[a+dx*t,b+dy*t-arc*4*t*(1-t)]
+ const p=point(k),q=point(Math.max(0,k-.14))
+ for(let j=0;j<6;j++)line([point(Math.max(0,k-(j+1)*.06)),point(Math.max(0,k-j*.06))],7-j,col+'93')
+ c.save();c.translate(...p);c.rotate(Math.atan2(p[1]-q[1],p[0]-q[0]))
+ glow(0,0,19,col+'dc')
+ if(kind==='arrow'){
+ line([[-19,0],[3,0]],2,'#fff8da');line([[0,-4],[8,0],[0,4]],1,col,'#fffaec')
+ }else if(kind==='wave'||kind==='wind'){
+ for(let i=0;i<3;i++){
+ c.beginPath();c.arc(-18-i*7,0,26-i*3,-1.18,1.18);c.lineWidth=4-i;c.strokeStyle=i===1?'white':col;c.stroke()
+ }
+ }else if(kind==='light'){
+ line([[-13,0],[13,0]],3,'#fffdeb');line([[0,-10],[0,10]],2,'white')
+ }else{
+ oval(0,0,7,7,col);oval(0,0,5,5,kind==='shell'?'#302238':'#fffbea')
+ }
+ c.restore()
+ }
+}
+function moveEnemy(e,dt){
+ if(time<e.burn&&time>=e.ember){hit(e,15,'#ff9538');e.ember+=.5}
+ if(e.life<=0)return
+ const push=Math.min(e.push||0,dt*260)
+ e.push=(e.push||0)-push
+ const travel=dt*e.v*(time<e.stun?0:time<e.slow?.45:1)
+ e.stride=(e.stride||0)+travel
+ e.left=Math.min(e.path.total,e.left+push-travel)
+}
+function pathPosition(e){
+ const {points,d,total}=e.path,s=total-e.left
+ // A symmetric sample rounds the corners without changing distance or arrival time.
+ function at(n){
+ let i=d.findIndex(x=>x>=n)
+ if(i<=0)return n<=0?points[0]:points.at(-1)
+ return points[i].map((v,k)=>points[i-1][k]+(v-points[i-1][k])*(n-d[i-1])/(d[i]-d[i-1]))
+ }
+ const delta=Math.min(20,s,e.left),p=at(s-delta),q=at(s+delta),m=at(s)
+ e.pos=m.map((v,j)=>(p[j]+2*v+q[j])/4)
+ if(Math.abs(q[0]-p[0])>3)e.face=Math.sign(q[0]-p[0])
+}
+function pose(u,id,size){
+ const age=time-u.fire
+ let frame='s',offset=0
+ if(u.path){
+ const phase=(u.stride||0)/(u.boss?63:35)
+ frame=['s','charge','s','strike'][Math.floor(phase*4)%4]
+ offset=-Math.abs(Math.sin(phase*tau))*2.4
+ }else if(time>=u.wind&&age<.16){
+ frame=age<0?'charge':'strike'
+ const t=age<0?(time-u.wind)/(u.fire-u.wind):age/.16
+ c.translate(age<0?-3*Math.sin(Math.PI*t):6*Math.sin(Math.PI*t),0)
+ }
+ if(time<u.flash)c.translate(-3,0)
+ tile(c,id,-size/2,-size+size*soles.get(frame+id)+offset,size,size,false,frame)
+ if(frame==='charge'&&!u.path)glow(size*.18,-size*.53,19,u.color+'bb')
+}
+
+// Read each pose once to anchor the lowest opaque row to the deployment ring.
+const soles=new Map()
+function measurePoses(){
+ const buffer=document.createElement('canvas')
+ buffer.width=buffer.height=128
+ const g=buffer.getContext('2d',{willReadFrequently:true})
+ for(let id=0;id<48;id++){
+ for(let pose of ['s','charge','strike']){
+ g.clearRect(0,0,128,128)
+ tile(g,id,0,0,128,128,false,pose)
+ const rgba=g.getImageData(0,0,128,128).data
+ let bottom=127
+ for(;bottom>0;bottom--){
+ let solid=0
+ for(let x=6;x<122;x++)if(rgba[4*(bottom*128+x)+3]>180)solid++
+ if(solid>=7)break
+ }
+ soles.set(pose+id,(127-bottom)/128)
+ }
+ }
+}

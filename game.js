@@ -124,12 +124,12 @@ function refresh(){
  let u=selected?.t===2?selected:units.find(v=>v.t===2&&v.cd<=0)||units.find(v=>v.t===2)
  $('#skill').disabled=!u||u.cd>0||!playing||paused
  $('#skill').textContent=u?u.h.ultimate+(u.cd>0?' '+Math.ceil(u.cd)+'초':' ⚡'):'궁극기 대기'
- $('#skill').onclick=()=>ultimate(u)
+ $('#skill').title=u?disciplines[u.id][3]:'';$('#skill').onclick=()=>ultimate(u)
 }
 function create(t,id,pos){
  let h=t===2?D.heroes[id]:null
  let u={t,id,pos,h,name:h?h.name:(t?D.elite:D.units)[id],cd:0,next:time,shots:0,
- color:h&&id===20?'#78ffbc':colors[id%8],range:h?h.range:t?162:[104,176,100,120,150,153,146,165][id],
+ color:h?disciplines[id][1]:colors[id%8],range:h?h.range:t?162:[104,176,100,120,150,153,146,165][id],
  damage:h?h.damage*1.9:t?11:4,rate:h?h.interval:t?.9:1.05}
  units.push(u);return u
 }
@@ -195,67 +195,31 @@ function spawn(){
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
 function hit(e,d,color){
  if(e.life<=0)return
- e.life-=d;e.flash=time+.09
+ d*=time<e.mark?1.35:1
+ e.life-=d;e.flash=time+.105
+ fx.push({pos:center(e),color,start:time,dur:.33,sparks:true,text:d>=55?String(Math.round(d)):''})
  if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);burst(e.pos,color,27);refresh()}
-}
-function attack(u,e){
- let special=u.h&&++u.shots%4===0,area=u.h?.role===0?56:u.h?.role===1?48:0
- let col=u.color
- u.fire=time;u.face=e.pos[0]<u.pos[0]?-1:1
- let targets=enemies.filter(v=>v.life>0&&(v===e||dist(e.pos,v.pos)<(special?115:area)))
- if(special&&[1,10,13].includes(u.id)){
- targets=[e,...targets.filter(v=>v!==e)].slice(0,5)
- targets.forEach((v,i)=>fx.push({from:i?targets[i-1].pos:[v.pos[0]-18,v.pos[1]-140],pos:v.pos,start:time,dur:.25,color:col,bolt:true}))
- }
- if(special&&u.id===20)raise(u,1)
- fx.push({from:[u.pos[0],u.pos[1]-30],pos:e.pos,start:time,dur:.19,color:col,slash:u.range<140,targets,damage:u.damage*(special?2:1),special:special?u.h.skill:''})
- u.next=time+u.rate;tone(special?850:240,.075)
-}
-function raise(u,n){
- for(let i=0;i<n;i++)fx.push({start:time,dur:5,pet:true,pos:[u.pos[0]+(i-(n-1)/2)*32,u.pos[1]+34],next:time,color:u.color})
-}
-function ultimate(u){
- if(!u||u.cd>0||paused||!playing||!enemies.length)return tip('적이 나타나면 사용하세요.')
- u.cd=21;u.fire=time;tone(115,.65,850);burst(u.pos,u.color,165,u.h.ultimate)
- if(u.id===20)raise(u,5)
- for(let e of enemies){
- if(u.id!==20){
- hit(e,[125,160,100][u.h.role],u.color)
- if(u.h.role===2)e.slow=time+3
- fx.push({from:[e.pos[0]-45,e.pos[1]-185],pos:e.pos,start:time,dur:.36,color:u.color,bolt:true})
- }}
- refresh()
 }
 function tick(dt){
  time+=dt
  if(playing&&count&&time>=spawnAt)spawn()
  for(let e of enemies){
  if(e.life<=0)continue
- e.left-=dt*e.v*(time<e.slow?.45:1)
+ moveEnemy(e,dt);if(e.life<=0)continue
  if(e.left<=0){e.life=0;hp=Math.max(0,hp-(e.boss?10:1));refresh();if(!hp)return finish(false);continue}
- let {points,d,total}=e.path,s=total-e.left,i=d.findIndex(n=>n>=s)
- if(i>0)e.pos=points[i].map((v,k)=>points[i-1][k]+(v-points[i-1][k])*(s-d[i-1])/(d[i]-d[i-1]))
+ pathPosition(e)
  }
  enemies.sort((a,b)=>a.left-b.left)
  for(let u of units){
  if(u.cd>0&&playing){let old=Math.ceil(u.cd);u.cd-=dt;if(old!==Math.ceil(u.cd))refresh()}
  if(time>=u.next){let e=enemies.find(v=>v.life>0&&dist(u.pos,v.pos)<u.range);if(e)attack(u,e)}
  }
- for(let f of [...fx]){
- if(time-f.start>=f.dur){
- fx.splice(fx.indexOf(f),1)
- if(f.targets){
- for(let v of f.targets)hit(v,f.damage,f.color)
- burst(f.pos,f.color,f.special?65:21,f.special)
- }
- }else if(f.pet&&time>=f.next){
- let v=enemies.find(e=>e.life>0)
- if(v){hit(v,16,f.color);f.next=time+.52;fx.push({from:[f.pos[0],f.pos[1]-24],pos:v.pos,start:time,dur:.16,color:f.color,bolt:true})}
- }
- }
+ combatStep(dt)
  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].life<=0)enemies.splice(i,1)
  if(playing&&!count&&!enemies.length){
- playing=false;gold+=R.wave_gold;refresh()
+ playing=false
+ for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet)fx.splice(i,1)
+ gold+=R.wave_gold;refresh()
  if(wave===R.waves)finish(true)
  else tip('웨이브 방어 성공  +50 G  ·  다음 전투를 준비하세요.')
  }
@@ -264,17 +228,19 @@ function figure(u){
  const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
  const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id:u.id+24+(u.t===1?8:0)
  const size=bad?(u.boss?94:u.fast?42:49):u.pet?38:hero?83:u.t?68:55
- const pulse=Math.sin(time*3.2+x*.08),walk=bad?Math.sin(time*13+x*.024):0
+ const pulse=Math.sin(time*3.2+x*.08)
  c.save();c.translate(x,y)
  oval(0,1,size*.4,size*.103,'#0d102066');oval(0,0,size*.27,size*.07,'#05061777')
  if(hero||u.boss)glow(0,-size*.34,size*.65,(hero?u.color:'#ff4934')+'77')
  // Discrete movement and cast FX preserve the painted silhouette.
  c.scale(u.face||1,1)
- c.translate(0,bad?-Math.abs(walk)*3:u.pet?pulse*3:0)
- tile(c,id,-size/2,-size+3,size,size)
- if(!bad&&time-u.fire<.25)glow(size*.32,-size*.5,22,u.color+'cf')
+ if(u.pet)c.translate(0,pulse*3)
+ pose(u,id,size)
+ if(!bad&&time>=u.fire&&time-u.fire<.18)glow(size*.32,-size*.5,22,u.color+'cf')
  c.restore()
  if(bad){
+ const state=time<u.stun?'기절':time<u.burn?'화상':time<u.mark?'표식':time<u.slow?'감속':''
+ if(state)label(x,y-size-8,state,'#ffdfa3',12)
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
  c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
@@ -303,23 +269,11 @@ function draw(){
  }
  for(let u of [...units,...enemies,...fx.filter(f=>f.pet)].sort((a,b)=>a.pos[1]-b.pos[1]))figure(u)
  for(let f of fx){
- if(f.pet)continue
+ if(f.pet||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
- if(f.from){
- let [a,b]=f.from;y-=18
- if(f.bolt){
- let p=Array.from({length:10},(_,j)=>[a+(x-a)*j/9+Math.sin(j*16+time*55)*7,b+(y-b)*j/9])
- line(p,7,col+'99');line(p,2,'white')
- }else if(f.slash){
- let angle=Math.atan2(y-b,x-a)
- c.beginPath();c.arc(a,b,dist([a,b],[x,y]),angle-1+k,angle+k)
- c.strokeStyle=col;c.lineWidth=9;c.stroke();c.lineWidth=3;c.strokeStyle='white';c.stroke()
- }else{
- let point=t=>[a+(x-a)*t,b+(y-b)*t-25*Math.sin(t*Math.PI)],p=point(k)
- line([point(Math.max(0,k-.17)),p],5,col);glow(...p,19,col+'cc');oval(...p,4,4,'white')
- }
- }else{
+ if(f.kind||f.sparks||f.sigil)drawEffect(f,k)
+ else{
  let r=Math.sqrt(k)*f.r
  glow(x,y,r+2,col+'88');c.strokeStyle=col;c.lineWidth=3*(1-k);oval(x,y,r,r*.6,'#ffffff13');c.stroke()
  for(let i=0;i<11;i++){let a=i*2.4;line([[x+r*Math.cos(a),y+r*Math.sin(a)],[x+1.25*r*Math.cos(a),y+1.25*r*Math.sin(a)]],2,'#fff9c7')}
@@ -344,6 +298,6 @@ function icon(id){
  return icons.get(id)
 }
 loaded.then(()=>{
- ready=true;paintBoard();refresh();requestAnimationFrame(frame)
+ measurePoses();ready=true;paintBoard();refresh();requestAnimationFrame(frame)
  if(seasonal!==undefined)tip('★ '+themes[seasonal][0]+' 진행 중 · 왼쪽 위 전장 메뉴에서 참여하세요.')
 })

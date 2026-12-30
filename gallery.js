@@ -26,9 +26,9 @@ for(let [name,src] of Object.entries(ART)){
 }
 const loaded=Promise.all(Object.values(sheets).map(i=>i.decode()))
 let stage=0,ready=false
-function tile(g,id,x,y,w,h,map=false){
- const n=map?2:4,rows=map?2:3,im=sheets[(map?'m':'s')+Math.floor(id/(n*rows))]
- if(!im.naturalWidth)return
+function tile(g,id,x,y,w,h,map=false,pose='s'){
+ const n=map?2:4,rows=map?2:3,im=sheets[(map?'m':pose)+Math.floor(id/(n*rows))]
+ if(!im?.naturalWidth)return
  const sw=im.width/n,sh=im.height/rows,pad=map?3:1
  g.drawImage(im,id%n*sw+pad,Math.floor(id/n)%rows*sh+pad,sw-pad*2,sh-pad*2,x,y,w,h)
 }
@@ -62,6 +62,7 @@ function gallery(tab=0){
  let b=document.createElement('button');b.textContent=text;b.className='gold';b.onclick=fn;b.disabled=locked;info.append(b)
  }
  if(h){
+ info.insertAdjacentHTML('beforeend','<small>'+disciplines[i][3]+'</small>')
  info.insertAdjacentHTML('beforeend','<small>'+h.elites.map(k=>D.elite[k]).join(' + ')+'</small>')
  action('조합 목표로 선택',()=>{goal=i;refresh();closeBook();tip(h.name+' · 조합표의 고급 병사와 빈자리를 차례로 누르세요.')})
  action(playing?'교전 중 전장 변경 불가':t[0]+'에서 시작',()=>{goal=i;chooseStage(homes[i])},playing)

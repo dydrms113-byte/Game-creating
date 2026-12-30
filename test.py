@@ -9,6 +9,24 @@ with sync_playwright() as p:
  t.set_content(Path('index.html').read_text())
  t.wait_for_function('ready')
  t.evaluate('''()=>{
+ if(soles.size!==144||Math.max(...soles.values())>.4)throw Error('missing pose')
+ playing=true
+ for(let id=0;id<21;id++){
+ const u=create(2,id,D.slots[20])
+ u.next=time+20;hp=15;count=1;spawn()
+ const e=enemies[0];e.max=e.life=10000
+ ultimate(u)
+ if(u.cd!==21||e.life!==10000)throw Error('cast timing '+id)
+ for(let j=0;j<45;j++){
+ tick(.025)
+ if(j%7===0)draw()
+ }
+ if(e.life>=10000||id===8&&hp!==17||id===20&&fx.filter(f=>f.pet).length!==5)throw Error('skill '+id)
+ units.length=fx.length=enemies.length=0
+ }
+ playing=false;hp=20;serial=0;time=0;refresh()
+ }''')
+ t.evaluate('''()=>{
  for(let tab=0;tab<4;tab++){
  gallery(tab)
  if($('#cards').children.length!==[21,18,9,16][tab])throw Error('gallery')
@@ -59,11 +77,22 @@ with sync_playwright() as p:
  }''')
  assert t.evaluate('[units.map(u=>u.name),hp,wave,stock]')==[['프랑켄슈타인','이순신','관우','궁수','기술공'],20,1,0]
  if '--video' in sys.argv:
-  t.evaluate('()=>{while(playing)tick(.025);paused=false;refresh();$("#go").click();for(let i=0;i<225;i++)tick(.025);paused=true}')
+  t.evaluate('''()=>{
+   while(playing)tick(.025)
+   paused=false
+   while(wave<5){
+    refresh();$('#go').click()
+    if(wave<5)while(playing)tick(.025)
+   }
+   for(let i=0;i<276;i++)tick(.025)
+   paused=true
+  }''')
   enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart','combat.mp4'],stdin=subprocess.PIPE)
-  for i in range(240):
+  for i in range(360):
+   if i in (14,141,230):
+    t.evaluate('j=>{paused=false;selected=units[j];refresh();$("#skill").click();paused=true}',(14,141,230).index(i))
    t.evaluate('()=>{tick(1/48);tick(1/48);draw()}')
-   if i==90:t.screenshot(path='battle.png')
+   if i==151:t.screenshot(path='battle.png')
    enc.stdin.write(t.screenshot(type='jpeg',quality=90))
   enc.stdin.close()
   assert enc.wait()==0
