@@ -113,8 +113,8 @@ function refresh(){
  let b=document.createElement('button');b.textContent='영웅 합성';b.className=ingredients(2,goal)?'gold':'';b.onclick=()=>merge(2,goal);$('nav').append(b)
  let u=selected?.t===2?selected:units.find(v=>v.t===2&&v.cd<=0)||units.find(v=>v.t===2)
  $('#skill').disabled=!u||u.cd>0||!playing||paused
- $('#skill').textContent=u?u.h.ultimate+(u.cd>0?' '+Math.ceil(u.cd)+'초':' ⚡'):'궁극기 대기'
- $('#skill').title=u?disciplines[u.id][3]:'';$('#skill').onclick=()=>ultimate(u)
+ $('#skill').textContent=u?skillName(u)+(u.cd>0?' '+Math.ceil(u.cd)+'초':' ⚡'):'궁극기 대기'
+ $('#skill').title=u?skillDetail(u)+' · '+disciplines[u.id][3]:'';$('#skill').onclick=()=>ultimate(u)
 }
 function create(t,id,pos){
  let h=t===2?D.heroes[id]:null
@@ -144,7 +144,7 @@ canvas.onclick=e=>{
  let p=worldPoint(e)
  let pos=D.slots.find(s=>dist(p,s)<30)||units.find(u=>dist(p,[u.pos[0],u.pos[1]-32])<23)?.pos
  let unit=units.find(u=>u.pos===pos)
- if(unit){manual=true;selected=unit;mode=null;tip(unit.name+' · 사거리 '+unit.range+' · 빈자리로 이동 가능'+(unit.h?' · '+unit.h.skill+' / '+unit.h.ultimate:''))}
+ if(unit){manual=true;selected=unit;mode=null;tip(unit.name+' · 사거리 '+unit.range+' · '+skillDetail(unit))}
  else if(pos&&mode!==null&&stock){
  if(mode>=8){
  let id=mode-8
@@ -222,6 +222,7 @@ function tick(dt){
  if(playing&&!count&&!enemies.length){
  playing=false
  for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet)fx.splice(i,1)
+ for(const f of fx)if(f.finale)f.visualOnly=true
  awardWave();gold+=R.wave_gold;refresh()
  if(wave===maxWave())finish(true)
  else if(sealWaves.includes(wave))tip('✦ 초월 인장 획득 · 영웅을 선택하고 상단 초월 버튼을 누르세요.')
@@ -255,13 +256,23 @@ function figure(u){
  if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
  c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':u.elite?'#ffd357':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
- }else if(!u.pet)label(x,y+16,(u.ascended?'✦ ':'')+u.name,u.ascended?'#ffcc58':hero?'#ffe683':'#efffff',(hero?16:13)/Math.sqrt(camera.zoom))
+ }else if(!u.pet){skillPips(u,x,y);label(x,y+16,(u.ascended?'✦ ':'')+u.name,u.ascended?'#ffcc58':hero?'#ffe683':'#efffff',(hero?16:13)/Math.sqrt(camera.zoom))}
 }
 function draw(){
  if(!ready)return
  startScene()
+ const finale=fx.findLast(f=>f.finale&&time>=f.start)
+ const phase=finale?(time-finale.start)/finale.dur:0
+ if(phase>.44&&phase<.63&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const v=1-(phase-.44)/.19
+ c.translate(Math.sin(phase*111)*2*v,Math.cos(phase*98)*2*v)
+ }
  c.drawImage(back,0,0,1440,810)
  c.fillStyle='#13173522';c.fillRect(0,63,1440,586)
+ if(finale){
+ c.fillStyle='rgba(5,10,35,'+(.58*Math.sin(phase*Math.PI))+')'
+ c.fillRect(0,63,1440,590)
+ }
  weather()
  rune(1342,382,'#34ebfb',true)
  for(let [x,y] of D.slots){
@@ -280,10 +291,11 @@ function draw(){
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  for(const u of actors)figure(u)
  for(let f of fx){
- if(f.pet||f.sigil||f.number||time<f.start)continue
+ if(f.pet||f.sigil||f.number||f.finale||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
- if(f.style)impactFX(f,k)
+ if(f.flare)drawSignature(f,k)
+ else if(f.style)impactFX(f,k)
  else if(f.kind||f.sparks)drawEffect(f,k)
  else{
  let r=Math.sqrt(k)*f.r
@@ -293,6 +305,7 @@ function draw(){
  }
  c.restore()
  }
+ if(finale)drawSignature(finale,phase)
  combatText()
  c.restore()
 }

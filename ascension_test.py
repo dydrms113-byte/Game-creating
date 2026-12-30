@@ -22,7 +22,7 @@ with sync_playwright() as p:
       if(seals||gold!==350||!u.ascended||appearance(u).id!==48+id)throw Error('cost')
       playing=true;count=1;spawn()
       const e=enemies[0];e.life=e.max=1e5
-      u.shots=3;attack(u,e)
+      u.shots=2;attack(u,e)
       if(id===0&&fx.filter(f=>f.kind==='shell').length!==3)throw Error('salvo')
       ultimate(u)
       if(id===20&&fx.filter(f=>f.pet).length!==8)throw Error('summons')
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     if '--video' in sys.argv:
         enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart','turtle.mp4'],stdin=subprocess.PIPE)
         for i in range(192):
-            if i==78:run("()=>{paused=false;ultimate(selected);paused=true}")
+            if i==67:run("()=>{paused=false;ultimate(selected);paused=true}")
             if i==119:run("zoomTo(1,[700,360])")
             run('()=>{tick(1/48);tick(1/48);draw()}')
             enc.stdin.write(page.screenshot(type='jpeg',quality=96))

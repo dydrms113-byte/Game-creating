@@ -35,15 +35,20 @@ function animateCast(u,target,delay){
 }
 function projectile(u,e,kind,damage,delay,flight,extra={}){
  const from=[u.pos[0]+(u.face||1)*(u.pet?9:18),u.pos[1]-(u.pet?18:u.t===2?38:25)]
- fx.push({kind,from,target:e,pos:center(e),damage,color:u.color,start:time+delay,dur:flight,...extra})
+ fx.push({tier:u.ascended?3:u.t||0,kind,from,target:e,pos:center(e),damage,color:u.color,start:time+delay,dur:flight,...extra})
 }
 function attack(u,e){
- const special=u.h&&++u.shots%4===0,kind=technique(u)
+ const n=cadence(u),special=n>0&&++u.shots%n===0,kind=technique(u)
  const delay=Math.min(.16,u.rate*.23)
  animateCast(u,e,delay)
  const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
- const radius=u.ascended&&u.id===7&&special?175:special?115:u.ascended&&u.id===5?64:u.h?.role===0?56:u.h?.role===1?48:0
- projectile(u,e,kind,u.damage*(special?2:1),delay,flight,{radius,special:special?u.h.skill:'',caster:u})
+ const baseRadius=u.ascended?(u.h.role===2?32:78):u.h?.role===0?56:u.h?.role===1?48:0
+ const radius=special?(u.ascended?(u.id===7?175:138):u.h?115:u.id===7?89:58):baseRadius
+ const power=special?(u.ascended?3.4:u.h?2.6:1.85):1
+ const name=special?(u.h?u.h.skill:eliteArts[u.id]):''
+ projectile(u,e,kind,u.damage*power,delay,flight,{radius,special:name,caster:u})
+ if(special)followThrough(u,e,delay,flight)
+ if(kind==='shell'&&u.h)flare(8,[u.pos[0]+u.face*(u.ascended?61:42),u.pos[1]-32],u.ascended?87:53,.18,u.face,delay)
  if(u.ascended)extraShots(u,e,special,delay,flight)
  u.next=time+u.rate*(time<u.haste?.62:1)
 }
@@ -51,7 +56,7 @@ function raise(u,n){
  for(let i=0;i<n;i++){
  const a=(i-(n-1)/2)*.53
  const pos=[u.pos[0]+Math.sin(a)*70,u.pos[1]+Math.cos(a)*34]
- fx.push({start:time,dur:5,pet:true,pos,next:time+.22+i*.05,color:u.color})
+ fx.push({start:time,dur:5,pet:true,enhanced:u.ascended,pos,next:time+.22+i*.05,color:u.color})
  burst(pos,u.color,26)
  }
 }
@@ -59,22 +64,23 @@ function ultimate(u){
  const alive=enemies.filter(e=>e.life>0)
  if(!u||!u.h||u.cd>0||paused||!playing||!alive.length)return tip('적이 나타나면 사용하세요.')
  const [kind,color,power]=disciplines[u.id]
- u.cd=u.ascended&&u.id===19?10:21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
+ u.cd=u.ascended?(u.id===19?10:16):21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
  tone(110,.4,790)
  fx.push({sigil:true,hero:u.id,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
+ if(u.ascended)prepareFinisher(u,alive)
  if(u.id===20)raise(u,u.ascended?8:5)
  else{
  if(u.id===4)u.haste=time+5
  if(u.id===8)hp=Math.min(R.gate_hp,hp+2)
  const repeats=({2:2,5:3,7:2,9:3,15:2})[u.id]||1
  alive.forEach((e,i)=>{
- if(u.ascended&&u.id===0)projectile(u,e,'wave',85,.57+i*.012,.23,{ult:0,from:[e.pos[0]+155,e.pos[1]-16]})
+
  for(let j=0;j<repeats;j++){
  const lag=.26+Math.min(i,12)*.028+j*.155
  const from=kind==='cut'?[e.pos[0]+(j%2?65:-65),e.pos[1]+24]:
  kind==='wave'||kind==='wind'?[e.pos[0]+130,e.pos[1]-20]:
  [e.pos[0]+(j%2?-54:54),e.pos[1]-175]
- projectile(u,e,kind,power,lag,.17,{ult:u.id,from})
+ projectile(u,e,kind,power*(u.ascended?1.65:1.35),lag,.17,{ult:u.id,from})
  }
  })
  }
@@ -95,8 +101,8 @@ function impact(f){
  if(id===10&&e.boss||id===17&&e.life<e.max/2)f.damage*=1.65
  }
  const targets=[e,...(f.radius?enemies.filter(v=>v!==e&&v.life>0&&dist(v.pos,e.pos)<=f.radius):[])]
- if(f.special&&f.caster.id===20)raise(f.caster,f.caster.ascended?2:1)
- if(f.special&&[1,10,13].includes(f.caster.id)){
+ if(f.special&&f.caster.h&&f.caster.id===20)raise(f.caster,f.caster.ascended?2:1)
+ if(f.special&&f.caster.h&&[1,10,13].includes(f.caster.id)){
  let last=e
  for(let [i,v] of targets.slice(1,5).entries()){
  projectile(f.caster,v,'arc',f.damage,.06*i,.09,{from:center(last)})
@@ -105,6 +111,7 @@ function impact(f){
  targets.length=1
  }
  for(let v of targets){
+ skillProc(f,v)
  let damage=f.damage
  if(f.caster?.ascended){
  const hero=f.caster.id
@@ -114,8 +121,9 @@ function impact(f){
  }
  hit(v,damage,col)
  }
- if(f.special||id!==undefined||f.kind==='shell'||f.kind==='cut'){
- const radius=id!==undefined?52:f.special?43:27
+ blastFeedback(f)
+ if(f.special||id!==undefined||f.tier>=2&&f.kind==='cut'){
+ const radius=id!==undefined?26:f.special?37:21
  fx.push({style:f.kind,pos:center(e),text:f.special,start:time,dur:.37,color:col,radius,direction:f.from[0]<e.pos[0]?1:-1})
  }
  if(time>=(impact.nextSound||0)){
@@ -134,13 +142,18 @@ function updatePet(f,dt){
  f.face=x<f.pos[0]?-1:1
  if(time>=f.next){
  animateCast(f,target,.06)
- projectile(f,target,'soul',16,.06,.14)
+ projectile(f,target,'soul',f.enhanced?29:20,.06,.14)
  f.next=time+.52
  }
 }
 function combatStep(dt){
  for(const f of [...fx]){
  if(f.start>time)continue
+ if(f.finale&&!f.landed&&time-f.start>=f.dur*.44)triggerFinale(f)
+ if(f.redirect&&f.target.life<=0){
+ const replacement=enemies.find(v=>v.life>0&&dist(f.target.pos,v.pos)<=165)
+ if(replacement)f.target=replacement
+ }
  if(f.target)f.pos=center(f.target)
  if(time-f.start>=f.dur){
  fx.splice(fx.indexOf(f),1)
@@ -161,20 +174,22 @@ function drawEffect(f,k){
  }
  const [a,b]=f.from,kind=f.kind,dx=x-a,dy=y-b,angle=Math.atan2(dy,dx)
  c.globalAlpha=1-.35*k
+ const weight=f.tier===3?1.45:f.tier===2?1:f.tier===1?.77:.56
  if(kind==='arc'||kind==='bolt'){
  const p=Array.from({length:13},(_,j)=>{
  const t=j/12,w=Math.sin(Math.PI*t)*Math.sin(j*17+Math.floor(time*45))*13
  return [a+dx*t-Math.sin(angle)*w,b+dy*t+Math.cos(angle)*w]
  })
- line(p,10,col+'66');line(p,5,col);line(p,1.8,'white')
+ line(p,10*weight,col+'66');line(p,5*weight,col);line(p,1.8*weight,'white')
+ if(f.tier>=2)stamp(2,x,y,44*weight,.82)
  }else if(kind==='cut'){
  const reach=Math.hypot(dx,dy)
  c.save();c.translate(a,b);c.rotate(angle)
  for(let j=0;j<13;j++){
  const t=j/13,v=-1.9+1.6*k+t*1.12
  c.beginPath();c.arc(0,0,reach,v,v+.105)
- c.strokeStyle=col;c.lineWidth=1+9*t;c.stroke()
- c.strokeStyle='#ffffef';c.lineWidth=4*t;c.stroke()
+ c.strokeStyle=col;c.lineWidth=(1+9*t)*weight;c.stroke()
+ c.strokeStyle='#ffffef';c.lineWidth=4*t*weight;c.stroke()
  }
  c.restore()
  }else{
@@ -183,7 +198,12 @@ function drawEffect(f,k){
  const p=point(k),q=point(Math.max(0,k-.14))
  for(let j=0;j<6;j++)line([point(Math.max(0,k-(j+1)*.06)),point(Math.max(0,k-j*.06))],7-j,col+'93')
  c.save();c.translate(...p);c.rotate(Math.atan2(p[1]-q[1],p[0]-q[0]))
- glow(0,0,19,col+'dc')
+ glow(0,0,17*weight,col+'dc')
+ if(f.tier>=2){
+ if(kind==='shell')stamp(9,-17*weight,0,57*weight)
+ if(kind==='arrow')stamp(7,-12*weight,0,42*weight)
+ if(kind==='orb'||kind==='soul')stamp(kind==='orb'?5:4,-6*weight,0,35*weight)
+ }
  if(kind==='arrow'){
  line([[-19,0],[3,0]],2,'#fff8da');line([[0,-4],[8,0],[0,4]],1,col,'#fffaec')
  }else if(kind==='wave'||kind==='wind'){
@@ -239,7 +259,10 @@ function pose(u,id,size){
  }
  if(time<u.flash)c.translate(-4*clamp01((u.flash-time)/.105),0)
  drawSprite(u,id,frame,size,offset)
- if(frame==='charge'&&!u.path)glow(size*.18,-size*.53,19,u.color+'bb')
+ if(frame==='charge'&&!u.path){
+ glow(size*.18,-size*.53,19,u.color+'bb')
+ if(u.ascended)stamp(10,0,-10,100,.85)
+ }
 }
 
 // Read each pose once to anchor the lowest opaque row to the deployment ring.

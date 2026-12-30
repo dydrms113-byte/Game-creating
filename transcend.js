@@ -41,7 +41,7 @@ function restriction(u){
 function ascend(u){
  if(over||!units.includes(u)||!u.h||restriction(u))return
  gold-=price;seals--
- u.ascended=true;u.damage*=1.5;u.range+=30;u.cd=0
+ u.ascended=true;u.shots=0;u.damage*=1.5;u.range+=30;u.cd=0
  if(u.id===4)u.rate*=.75
  if(u.id===15)u.range+=70
  if(u.id===11)u.barrier=true
@@ -52,7 +52,7 @@ function ascend(u){
 }
 function ascensionPanel(i,info,action){
  const u=ascensionTarget(i),reason=restriction(u)
- info.insertAdjacentHTML('beforeend','<small>공격력 +50%　사거리 +30　궁극기 즉시 충전</small><small>3 · 6 · 9 웨이브 방어 시 인장 1개<br>보유 인장 '+seals+'개　·　'+gold+' G</small>')
+ info.insertAdjacentHTML('beforeend','<small>공격력 +50%　사거리 +30　고유기 3타마다<br>마무리 · '+finishers[i][1]+'</small><small>3 · 6 · 9 웨이브 방어 시 인장 1개<br>보유 인장 '+seals+'개　·　'+gold+' G</small>')
  if(!u&&!available(2,i).length){
  action('조합 목표로 선택',()=>{goal=i;closeBook();refresh();tip(D.heroes[i].name+' 합성 후 초월 메뉴를 여세요.')})
  }else{
@@ -65,9 +65,14 @@ function extraShots(u,e,special,delay,flight){
  function fire(kind,n,power,target=e){
  const side=n%2?1:-1
  const from=[u.pos[0]+u.face*(id===0?37:19),u.pos[1]-31+side*9]
- projectile(u,target,kind,u.damage*power,delay+n*.095,flight,{from,radius:id===0?42:0})
+ projectile(u,target,kind,u.damage*power,delay+n*.095,flight,{from,redirect:true,radius:id===0?58:0})
  }
- if(id===0){fire('shell',1,.48);fire('shell',2,.48)}
+ if(id===0){
+ for(let j=1;j<=2;j++){
+ fire('shell',j,special?.95:.63)
+ flare(8,[u.pos[0]+u.face*53,u.pos[1]-26+j*6],59,.125,u.face,delay+j*.095)
+ }
+ }
  if(id===1)enemies.filter(v=>v!==e&&v.life>0&&dist(v.pos,e.pos)<142).slice(0,2)
  .forEach((v,j)=>projectile(u,v,'arc',u.damage*.56,delay+flight+j*.045,.105,{from:center(e)}))
  if(id===2||id===13)fire(id===2?'cut':'bolt',1,.65)
