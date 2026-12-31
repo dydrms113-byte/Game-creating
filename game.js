@@ -310,7 +310,8 @@ function draw(){
  if(f.fall||f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
- if(f.flare)drawSignature(f,k)
+ if(f.dust)footfall(f,k)
+ else if(f.flare)drawSignature(f,k)
  else if(f.style)impactFX(f,k)
  else if(f.kind||f.sparks)drawEffect(f,k)
  else{

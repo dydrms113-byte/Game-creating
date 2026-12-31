@@ -26,14 +26,19 @@ for(let [name,src] of Object.entries(ART)){
 }
 const loaded=Promise.all(Object.entries(sheets).map(async ([name,img])=>{
  await img.decode()
- if(name.startsWith('ascend'))sheets[name]=prepareAtlas(img)
+ if(name.startsWith('ascend')||name==='walk')sheets[name]=prepareAtlas(img,name.startsWith('ascend'))
 }))
 let stage=0,ready=false
 function tile(g,id,x,y,w,h,map=false,pose='s'){
+ if(!map&&pose.startsWith('walk')){
+ const atlas=sheets.walk,side=atlas.width/6
+ g.drawImage(atlas,Number(pose.slice(4))*side+1,gaitRow(id)*side+1,side-2,side-2,x,y,w,h)
+ return
+ }
  if(!map&&id>=48){
  const hero=id-48,atlas=sheets['ascend'+Math.floor(hero/3)]
- const sw=atlas.width/4,sh=atlas.height/3
- g.drawImage(atlas,phaseColumn[pose]*sw+1,(hero%3)*sh+1,sw-2,sh-2,x,y,w,h)
+ const rect=atlas.frames[hero%3*4+phaseColumn[pose]]
+ g.drawImage(atlas,...rect,x,y,w,h)
  return
  }
  if(map&&sheets['land'+id]){

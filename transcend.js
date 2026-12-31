@@ -121,7 +121,7 @@ function awardWave(){
 }
 
 // Reject translucent atlas matte while preserving high-alpha edges.
-function prepareAtlas(image){
+function prepareAtlas(image,separate){
  const buffer=document.createElement('canvas')
  buffer.width=image.width;buffer.height=image.height
  const g=buffer.getContext('2d',{willReadFrequently:true})
@@ -132,6 +132,7 @@ function prepareAtlas(image){
  const a=clamp01((pixels[i]-147)/96)
  pixels[i]=255*a*a*(3-2*a)
  }
+ if(separate)return isolatePoses(frame)
  g.putImageData(frame,0,0)
  return buffer
 }

@@ -229,7 +229,7 @@ function moveEnemy(e,dt){
  const push=Math.min(e.push||0,dt*260)
  e.push=(e.push||0)-push
  const travel=dt*e.v*(e.prep?.38:time<e.chargeUntil?2.6:time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
- e.stride=(e.stride||0)+travel
+ advanceFeet(e,travel,push)
  e.left=Math.min(e.path.total,e.left+push-travel)
 }
 function pathPosition(e){
@@ -246,7 +246,7 @@ function pathPosition(e){
 }
 function poseFrame(u){
  if(u.h)return motionAt(u)?.frame||'s'
- if(u.path)return ['s','strike','recover','charge'][Math.floor((u.stride||0)/(u.boss?63:35)*4)%4]
+ if(u.path)return walkFrame(u)
  if(time>=u.wind&&time-u.fire<.275){
  if(time<u.fire)return 'charge'
  return time-u.fire<.13?'strike':'recover'
@@ -256,8 +256,9 @@ function poseFrame(u){
 function pose(u,id,size){
  const motion=u.h&&motionAt(u)
  if(motion)return animateHero(u,id,size,motion)
+ if(u.h)return heroBody(u,id,size)
  const frame=poseFrame(u)
- const offset=u.path?-Math.abs(Math.sin((u.stride||0)/(u.boss?63:35)*tau))*2.4:0
+ const offset=u.path?gaitOffset(u,id):0
  if(!u.path&&frame!=='s'){
  const age=time-u.fire
  const kind=technique(u)

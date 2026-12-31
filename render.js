@@ -108,7 +108,7 @@ function drawSprite(u,id,phase,size,offset){
  const transform=c.getTransform()
  const n=Math.max(1,Math.round(size*Math.abs(transform.a)))
  const {cv,mask}=sprite(id,phase,n)
- const left=-Math.floor(n/2),base=Math.round(n*soles.get(phase+id))
+ const left=-Math.floor(n/2),base=Math.round(n*floorAt(phase,id))
  c.save()
  c.setTransform(Math.sign(transform.a),0,0,1,Math.round(transform.e),Math.round(transform.f))
  c.drawImage(cv,left,-n+base+Math.round(offset*transform.d))
@@ -125,7 +125,7 @@ function silhouette(u){
  c.save()
  c.transform(u.face||1,0,-.43,-.26,0,0)
  c.globalAlpha=.37
- c.drawImage(mask,-size/2,-size+size*soles.get(phase+id),size,size)
+ c.drawImage(mask,-size/2,-size+size*floorAt(phase,id),size,size)
  c.restore()
  c.scale(1,.32)
  glow(0,1,size*.49,'#0b081adc')

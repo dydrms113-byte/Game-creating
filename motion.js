@@ -29,7 +29,8 @@ function startMotion(u,power,ultimate=false){
  const track=choreography[u.id]
  const interval=ultimate?.51:u.rate*(time<u.haste?.62:1)
  const duration=Math.min(Math.max(.13,interval-(u.fire-u.wind)-.012),track[7]*2.12)
- u.action={track,power,ultimate,duration,scale:duration/(track[7]*2.12),side:u.shots%2?1:-1}
+ const entryLift=stillPose(u).lift*appearance(u).size/100
+ u.action={track,power,ultimate,entryLift,end:u.fire+duration,duration,scale:duration/(track[7]*2.12),side:u.shots%2?1:-1}
 }
 function motionAt(u,at=time){
  const a=u.action
@@ -44,7 +45,7 @@ function motionAt(u,at=time){
  p=i===2?1-(1-p)**3:p*p*(3-2*p)
  const amp=lessMotion.matches?.3:a.ultimate?1.32:a.power?1.16:1
  const coord=j=>amp*((i?m[i-2+j]:0)*(1-p)+(i===6?0:m[i+j])*p)
- let x=coord(0),y=coord(1)
+ let x=coord(0),y=coord(1)-a.entryLift*(1-w)
  if(u.ascended&&u.id===0&&t>0){
  for(const delay of [.095,.19])x-=amp*4.5*Math.sin(Math.PI*clamp01((t-delay)/.125))
  }
@@ -68,7 +69,7 @@ function animateHero(u,id,size,pose){
  }
  }
  c.translate(x,y)
- drawSprite(u,id,frame,size,0)
+ heroBody(u,id,size,pose)
  if(frame==='recover')return
  const sx=m[8]*size/100,sy=-m[9]*size/100
  const force=power?1.25:1,bright=t<0?w:1-p
