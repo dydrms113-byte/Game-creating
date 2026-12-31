@@ -10,6 +10,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
     t.on("pageerror",lambda e:errors.append(str(e)))
     t.set_content(Path('index.html').read_text())
     t.wait_for_function('ready')
+    t.evaluate('startRun()')
     t.evaluate("""()=>{
     paused=true
     const mixer=new OfflineAudioContext(2,44100*12,44100)

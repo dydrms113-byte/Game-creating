@@ -8,6 +8,7 @@ with sync_playwright() as p:
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.set_content(Path('index.html').read_text())
  t.wait_for_function('ready')
+ t.evaluate('startRun()')
  t.evaluate('''()=>{
  if(soles.size!==276||Math.max(...soles.values())>.4)throw Error('missing pose')
  playing=true

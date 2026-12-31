@@ -28,6 +28,7 @@ function updateTools(){
  $('#pause').title=paused?'전투 재개':'일시 정지'
 }
 function buildHUD(){
+ $('#home').innerHTML=glyph('fortress')
  $('#region').innerHTML=glyph('map')+'<span></span> ▾'
  $('#status').innerHTML='<div class="stat gate">'+glyph('fortress')+'<span>성문 <b id="life"></b><i></i></span></div>'+
  '<div class="stat wallet">'+glyph('coin')+'<b id="coins"></b></div>'+

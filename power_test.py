@@ -6,6 +6,7 @@ with sync_playwright() as p:
     page=b.new_page(viewport={'width':1440,'height':810})
     page.set_content(Path('index.html').read_text())
     page.wait_for_function('ready')
+    page.evaluate('startRun()')
     print(page.evaluate("""()=>{
     const stats=[];time=0
     for(let id=0;id<21;id++)for(let tier=0;tier<=3;tier++){

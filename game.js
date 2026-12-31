@@ -87,7 +87,7 @@ $('#return').onclick=()=>{
 }
 function refresh(){
  if(!ready)return
- updateStatus();recipeHUD();skillHUD()
+ updateStatus();recipeHUD();skillHUD();checkpoint()
 }
 function missingSoldiers(id){
  return D.pairs[id].filter((i,k,a)=>available(0,i).length<=a.slice(0,k).filter(j=>j===i).length)
@@ -99,7 +99,7 @@ function create(t,id,pos){
  damage:h?h.damage*1.9:t?11:4,rate:h?h.interval:t?.9:1.05}
  units.push(u);return u
 }
-function merge(t,id){
+function merge(t,id,destination){
  let parts=ingredients(t,id)
  if(!parts&&t===1){
  let missing=missingSoldiers(id)
@@ -111,8 +111,8 @@ function merge(t,id){
  if(!parts)return tip(t===1?'병사를 모집한 뒤 다시 눌러 주세요.':'세 종류의 고급 병사를 먼저 합성하세요.')
  let base=parts.includes(selected)&&manual?selected:parts[0];manual=false
  for(let u of parts)units.splice(units.indexOf(u),1)
- selected=create(t,id,base.pos);mode=null
- ceremony(selected,parts);refresh();tip(selected.name+' 합성 완료 · 빈자리를 눌러 이동할 수 있습니다.')
+ selected=create(t,id,destination??base.pos);mode=null
+ discover(selected);ceremony(selected,parts);refresh();tip(selected.name+' 합성 완료 · 빈자리를 눌러 이동할 수 있습니다.')
 }
 canvas.onclick=e=>{
  if(paused||over)return
@@ -128,20 +128,20 @@ canvas.onclick=e=>{
  for(let [k,i] of D.pairs[id].entries()){
  if(available(0,i).length<=D.pairs[id].slice(0,k).filter(j=>j===i).length){create(0,i,pos);stock--}
  }
- manual=false;merge(1,id);selected.pos=pos;return
+ manual=false;merge(1,id,pos);return
  }
  create(0,mode,pos);stock--;tone(370,.09,620);burst(pos,colors[mode],27)
  if(!stock)mode=null
- tip('하단 조합표에서 ↑ 표시가 뜨는 병사를 눌러 합성하세요.')
+ tip('하단 조합표에서 합성할 고급 병사를 누르세요.')
  }else if(pos&&selected){selected.pos=pos;selected=null;tip('이동 완료')}
  else{selected=null;mode=null;tip('병사를 모집한 뒤 원하는 병종과 배치할 자리를 선택하세요.')}
  refresh()
 }
 $('#hire').onclick=()=>{if(gold<R.recruit_price)return;gold-=R.recruit_price;stock+=R.recruit_count;tone(600,.16,950);refresh();tip('빠른 합성은 가운데 고급 병사와 빈자리를 차례로 누르세요. 일반 병사는 왼쪽에서 선택하세요.')}
 $('#ascend').onclick=()=>gallery(4)
-$('#book').onclick=()=>gallery()
+$('#book').onclick=()=>quickDeck()
 $('#region').onclick=()=>gallery(3)
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#veil').hidden)skipCeremony();else closeBook()}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(inLobby()){escapeLobby();return}if($('#veil').hidden)skipCeremony();else closeBook()}})
 $('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;if(output)output.gain.value=muted?0:1;updateTools();tone(500)}
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;refresh()}
@@ -149,14 +149,16 @@ $('#go').onclick=()=>{
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
- skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
+ checkpoint();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
  tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'성문을 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
 function finish(win){
  over=true;$('#veil').hidden=false
  if(win)showLastFall()
  $('article').innerHTML='<strong>'+(win?'산성을 지켜냈습니다':'성문이 무너졌습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
- $('article button').onclick=()=>location.reload()
+ $('article button').onclick=()=>startRun(null,stage)
+ $('article').insertAdjacentHTML('beforeend',' <button id="endHome">로비</button>')
+ $('#endHome').onclick=()=>{activeRun=false;openLobby()}
  if(win&&!expedition){
  $('article').insertAdjacentHTML('beforeend',' <button id="continue" class="mint">초월 원정 · 11~15 웨이브 ▸</button>')
  $('#continue').onclick=advance
@@ -207,7 +209,9 @@ function tick(dt){
  playing=false
  for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet)fx.splice(i,1)
  for(const f of fx)if(f.finale)f.visualOnly=true
- awardWave();gold+=R.wave_gold;refresh()
+ awardWave();gold+=R.wave_gold
+ if(activeRun)profile.best[stage]=Math.max(profile.best[stage],wave)
+ refresh()
  if(wave===maxWave())finish(true)
  else if(sealWaves.includes(wave))tip('✦ 초월 인장 획득 · 영웅을 선택하고 상단 초월 버튼을 누르세요.')
  else tip('웨이브 방어 성공  +50 G  ·  다음 전투를 준비하세요.')
@@ -316,6 +320,7 @@ function draw(){
 let last=performance.now()
 function frame(now){
  let left=Math.min(.1,(now-last)/1000)*speed;last=now
+ if(inLobby()){requestAnimationFrame(frame);return}
  if(over&&curtain)updateCurtain(left/speed)
  while(left>0&&!over&&!paused&&$('#veil').hidden){let dt=Math.min(left,.025);tick(dt);left-=dt}
  draw();requestAnimationFrame(frame)
@@ -330,6 +335,6 @@ function icon(id){
  return icons.get(id)
 }
 loaded.then(()=>{
- setupCamera();measurePoses();ready=true;buildHUD();paintBoard();refresh();requestAnimationFrame(frame)
+ setupCamera();measurePoses();ready=true;buildHUD();paintBoard();refresh();loadProfile();openLobby();requestAnimationFrame(frame)
  if(seasonal!==undefined)tip('★ '+themes[seasonal][0]+' 진행 중 · 왼쪽 위 전장 메뉴에서 참여하세요.')
 })

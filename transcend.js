@@ -38,13 +38,16 @@ function restriction(u){
  if(gold<price)return '금화 '+(price-gold)+' G 부족'
  return ''
 }
-function ascend(u){
- if(over||!units.includes(u)||!u.h||restriction(u))return
- gold-=price;seals--
+function empower(u){
  u.ascended=true;u.shots=0;u.damage*=1.5;u.range+=30;u.cd=0
  if(u.id===4)u.rate*=.75
  if(u.id===15)u.range+=70
  if(u.id===11)u.barrier=true
+}
+function ascend(u){
+ if(over||!units.includes(u)||!u.h||restriction(u))return
+ gold-=price;seals--
+ empower(u);discover(u)
  selected=u;mode=null;manual=true;closeBook()
  ceremony(u);refresh()
  tip('✦ '+u.name+' 초월 · '+ascensions[u.id][2])

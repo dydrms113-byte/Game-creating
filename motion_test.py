@@ -9,6 +9,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content(Path('index.html').read_text())
     page.wait_for_function('ready')
+    page.evaluate('startRun()')
     print(page.evaluate("""()=>{
       paused=true
       const names=new Set()

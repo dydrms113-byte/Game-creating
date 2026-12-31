@@ -7,6 +7,7 @@ with sync_playwright() as playwright:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content(Path('index.html').read_text())
     page.wait_for_function('ready')
+    page.evaluate('startRun()')
     page.evaluate("""()=>{
     for(const [id,k] of [[20,20],[0,12],[3,18],[1,17],[16,22]])create(2,id,D.slots[k])
     refresh();$('#go').click();for(let i=0;i<207;i++)tick(.025)
