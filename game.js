@@ -150,12 +150,12 @@ $('#go').onclick=()=>{
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
  checkpoint();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
- tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'성문을 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
+ tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어을 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
 function finish(win){
  over=true;$('#veil').hidden=false
  if(win)showLastFall()
- $('article').innerHTML='<strong>'+(win?'산성을 지켜냈습니다':'성문이 무너졌습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
+ $('article').innerHTML='<strong>'+(win?'차원 방어 성공':'코어가 파괴되었습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
  $('article button').onclick=()=>startRun(null,stage)
  $('article').insertAdjacentHTML('beforeend',' <button id="endHome">로비</button>')
  $('#endHome').onclick=()=>{activeRun=false;openLobby()}
@@ -172,7 +172,7 @@ function spawn(){
  const abyss=boss&&wave===15
  if(abyss)life=Math.round(life*1.6)
  if(wave>5)life=Math.round(life*(1+(wave-5)*(boss?.095:.068)))
- enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:stage>=12&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
+ enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:festivalStage(stage)&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
  count--;spawnAt=time+.78-wave*.033
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
@@ -275,7 +275,7 @@ function draw(){
  for(let [i,road] of D.paths.entries()){
  let [x,y]=road[0];rune(x,y,'#ff6336');label(x,y+30,'입구 '+(i+1))
  }
- label(1355,442,'성문  '+hp)
+ label(1355,442,'코어  '+hp)
  if(selected){
  let [x,y]=selected.pos;c.strokeStyle='#a5ffe5';c.lineWidth=2;oval(x,y,selected.range,selected.range,'#70ffcf22');c.stroke();glow(x,y,40,'#8dffeca8')
  }

@@ -7,7 +7,7 @@ with sync_playwright() as p:
     t=browser.new_page(viewport={'width':1440,'height':810})
     t.set_content(Path('index.html').read_text())
     t.wait_for_function('ready')
-    t.evaluate('startRun()')
+    t.evaluate('startRun(null,0)')
     print(t.evaluate("""()=>{
     const records=[]
     for(const team of [[20,0,3,1],[0,1,10,19],[2,3,9,13],[4,5,12,20]]){

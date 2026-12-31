@@ -5,7 +5,7 @@ function ceremony(u,parts){
  skipCeremony()
  fx.push({ritual:true,exalt,compact,unit:u,id:appearance(u).id,pos:[...u.pos],
   sources:parts?parts.map(v=>({id:appearance(v).id,pos:[...v.pos]})):[{id:u.id,pos:[...u.pos]}],
-  color:exalt?'#ffd57c':u.t===1?'#99ddff':'#7dffdf',
+  color:exalt?'#d8b3ff':u.t===1?'#99ddff':'#66f6ff',
   start:time,dur:compact?(u.t===1?.45:.86):(exalt?2.55:2.15)*speed})
  playHit(u.t===1?'light':exalt?'awakening':'gather',u.pos[0],u.t===1?.14:.33,true)
 }
@@ -31,26 +31,21 @@ function ritualStep(f){
 }
 const ritualEase=t=>{t=clamp01(t);return t*t*(3-2*t)}
 function sigilDisc(radius,t,ink,exalt){
- c.save();c.rotate(t)
- for(const [r,w,color] of [[1,1.5,ink],[.956,.8,'#fff4c9'],[.8,1.4,ink],[.775,.7,ink]]){
- c.beginPath();c.arc(0,0,r*radius,0,tau);c.lineWidth=w;c.strokeStyle=color;c.stroke()
+ c.save()
+ c.rotate(t)
+ // Two counter-rotating rings, with bright registration marks.
+ for(const [scale,n,stroke,color] of [[1,4,2,ink],[.94,12,7,ink+'aa'],[.82,3,1.4,'#e6ffff'],[.79,exalt?24:12,3,ink]]){
+  c.rotate(-t*.75)
+  for(let i=0;i<n;i++){
+   c.rotate(tau/n)
+   c.beginPath();c.arc(0,0,scale*radius,.035,tau/n-.045)
+   c.strokeStyle=color;c.lineWidth=stroke;c.stroke()
+  }
  }
- for(let i=0;i<48;i++){
- c.rotate(tau/48)
- const r=radius
- if(i%6===0){
- line([[0,-r*1.08],[-r*.046,-r*.94],[0,-r*.815],[r*.046,-r*.94]],1.5,ink,'#152332')
- line([[0,-r],[-r*.013,-r*.94],[0,-r*.89],[r*.013,-r*.94]],1,ink,ink)
- }else{
- line([[0,-r*.94],[0,-r*(i%2?.91:.87)]],1.3,ink)
- }
- }
- c.rotate(-2*t)
- const n=exalt?8:6
- for(let i=0;i<n;i++){
- c.rotate(tau/n)
- const r=radius*.78
- line([[0,-r],[r*Math.sin(2*tau/n),-r*Math.cos(2*tau/n)]],1,ink+'88')
+ for(let i=0;i<72;i++){
+  c.rotate(tau/72)
+  const long=i%9===0
+  line([[0,-radius*1.04],[0,-radius*(long?1.13:1.063)]],long?2.8:1,ink)
  }
  c.restore()
 }
@@ -81,8 +76,8 @@ function ceremonyBanner(f,k){
  c.font='800 '+sz+'px system-ui';c.textAlign='center';c.fillStyle=color
  c.shadowColor='#02070c';c.shadowBlur=6;c.fillText(text,0,y)
  }
- textAt(f.exalt?'✦   초 월   ✦':'✦   영웅 합성   ✦',-11,18,ink)
- textAt(f.unit.name,28,37,'#fff4d3')
+ textAt(f.exalt?'//   초 월   //':'//   영웅 합성   //',-11,18,ink)
+ textAt(f.unit.name,28,37,'#f0ffff')
  textAt(f.exalt?ascensions[f.unit.id][0]+'   ·   '+skillName(f.unit):titles[f.unit.id]+'   ·   '+f.unit.h.skill,60,18,ink)
  c.restore()
 }
@@ -119,8 +114,8 @@ function showcaseRitual(f,k){
  for(let j=0;j<7;j++){
  const x=110+reveal*(247-22*j),y=40+reveal*(j*38-190)
  const feather=c.createLinearGradient(70,20,x,y)
- feather.addColorStop(0,'#70377600');feather.addColorStop(.6,'#f8a9387a');feather.addColorStop(1,'#fff2b6ed')
- line([[57,60],[x*.7,y*.53],[x,y],[x*.82-9,y*.8+29],[118,78]],1.2,'#ffdd8a8c',feather)
+ feather.addColorStop(0,'#70377600');feather.addColorStop(.6,'#895fff99');feather.addColorStop(1,'#86faffed')
+ line([[57,60],[x*.7,y*.53],[x,y],[x*.82-9,y*.8+29],[118,78]],1.2,'#a6eaffb0',feather)
  }
  c.restore()
  }

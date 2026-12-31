@@ -8,7 +8,7 @@ def asset(path):
     data = check_output(['convert', str(path), '-quality', '92', 'webp:-'])
     return 'data:image/webp;base64,' + base64.b64encode(data).decode()
 
-assets = {p.stem: asset(p) for p in sorted(Path('art').glob('*.png'))}
+assets = {p.stem: asset(p) for p in sorted(Path('art').glob('*.png')) if p.stem != 'fortress'}
 html = Path('screen.html').read_text().replace('/*HUD*/', Path('hud.css').read_text()).replace('/*LOBBY*/', Path('lobby.css').read_text())
 html = html.replace('/*DATA*/', Path('game-data.json').read_text())
 html = html.replace('/*ART*/', json.dumps(assets))

@@ -15,7 +15,8 @@ const environs=[
  ['stone','#2a1935','#684a71','#ac82a8','#ff9f36'],
  ['stone','#43202f','#86605a','#dda685','#ffcc54'],
  ['ice','#405778','#86a3ca','#e2faff','#fbffff'],
- ['trail','#a96941','#d59651','#ffdf9e','#fff7cc']
+ ['trail','#a96941','#d59651','#ffdf9e','#fff7cc'],
+ ['alloy','#0b1633','#263e5b','#688ab6','#69f3ff']
 ]
 function routeTrace(path){
  const pts=[],e={path}
@@ -27,9 +28,58 @@ function routeTrace(path){
  pts.push(path.points.at(-1))
  return pts
 }
+// Track distance from the core so both the arrows and running lights
+// line up when the three lanes converge.
+let laneLights=[]
+function orbitalLanes(roads,edge,body,top,accent){
+ c.save()
+ for(const [width,tint] of [[65,'#02081755'],[56,edge],[53,top],[50,edge],[45,'#248fd2'],[43,accent],[40,body]]){
+  for(const road of roads)line(road,width,tint)
+ }
+ laneLights=[]
+ const drawn=new Set()
+ for(const road of roads)line(road,26,'#182c4799')
+ for(const path of paths){
+  const marker={path}
+  for(let left=36;left<path.total-24;left+=36){
+   marker.left=left;pathPosition(marker)
+   const [x,y]=marker.pos,key=Math.round(x)+':'+Math.round(y)
+   if(drawn.has(key))continue
+   drawn.add(key)
+   marker.left-=2;pathPosition(marker)
+   const angle=Math.atan2(marker.pos[1]-y,marker.pos[0]-x)
+   c.save();c.translate(x,y);c.rotate(angle)
+   for(const side of [-1,1]){
+    line([[-2,side*10],[1,side*13],[1,side*19]],2,'#0e1f37')
+    line([[-1,side*10],[2,side*13],[2,side*19]],1,'#6895b7')
+   }
+   if(left%144===72){
+    laneLights.push({x,y,angle,left})
+    laneArrow()
+   }
+   c.restore()
+  }
+ }
+ c.restore()
+}
+function laneArrow(){
+ for(const a of [-4,3])line([[a-4,-6],[a+1,0],[a-4,6]],2.3,'#7aedffad')
+}
+function guideLights(){
+ for(const {x,y,angle,left} of laneLights){
+  const v=Math.max(0,Math.cos((left/144+time*2.8)*tau/5))
+  if(!v)continue
+  c.save();c.translate(x,y);c.rotate(angle)
+  c.globalAlpha=v*v*(playing?.42:1)
+  glow(0,0,24,'#00ceff99')
+  laneArrow()
+  c.restore()
+ }
+}
 function ground(){
  const [kind,edge,body,top,accent]=environs[stage]
  const roads=paths.map(routeTrace)
+ if(kind==='alloy')return orbitalLanes(roads,edge,body,top,accent)
  const samples=[],seen=new Set()
  for(const road of roads)for(let i=1;i<road.length;i++){
  const [x,y]=road[i],key=Math.round(x/9)+':'+Math.round(y/9)
@@ -88,9 +138,19 @@ function ground(){
 function pedestal(x,y,occupied){
  c.save();c.translate(x,y);c.scale(1,.57)
  const active=mode!==null&&!occupied
- const color=occupied?'#ffda7c':active?'#8affdc':'#eddbab'
+ const alloy=stage===orbital
+ const color=occupied?'#ffda7c':active?'#8affdc':alloy?'#88eaff':'#eddbab'
  c.globalAlpha=occupied||active?1:playing?.47:.85
  if(active)glow(0,0,34,'#64ffbb88')
+ if(alloy){
+ oval(0,4,23,23,'#08142c')
+ oval(0,0,22,22,grad(-22,44,'#5487aa','#1d3048','#3c6795'))
+ oval(0,0,17,17,'#081b35')
+ for(let i=0;i<4;i++){
+ c.rotate(Math.PI/2);c.beginPath();c.arc(0,0,19,.1,1.44)
+ c.strokeStyle=color;c.lineWidth=2.5;c.stroke()
+ }
+ }else{
  oval(0,5,23,22,'#24192596')
  oval(0,2,22,22,grad(-20,45,'#d4c493','#433331'))
  oval(0,0,21,21,color);oval(0,0,19,19,grad(-19,38,'#253238','#586457'))
@@ -98,16 +158,18 @@ function pedestal(x,y,occupied){
  c.rotate(Math.PI/2)
  line([[0,-23],[3,-19],[0,-15],[-3,-19]],.65,'#665335',color)
  }
+ }
  if(!occupied){
  line([[-6,0],[6,0]],2.4,color);line([[0,-8],[0,8]],2.4,color)
  }
  c.restore()
 }
 function weather(){
+ if(stage===orbital&&!lessMotion.matches)guideLights()
  const [kind,,,,color]=environs[stage]
  for(let k=0;k<42;k++){
  const a=k*2.53+time*(.6+k%3*.2)
- const up=[3,9,11,12,13].includes(stage)
+ const up=stage===orbital||[3,9,11,12,13].includes(stage)
  const x=(k*179+time*(5+k%6)+Math.sin(a)*20+1440)%1440
  const y=65+(k*241+time*(14+k%20))%580
  c.save();c.translate(x,up?710-y:y);c.globalAlpha=.48+.35*Math.sin(a)

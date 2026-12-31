@@ -1,6 +1,8 @@
 // Inline heraldry keeps the portable build independent of fonts and networks.
 const glyphs={
- fortress:'<path d="M3 3h4v4h3V3h4v4h3V3h4v8l-2 2v8h-5v-5a2 2 0 0 0-4 0v5H5v-8l-2-2Z" fill="#27605f"/><path d="M5 11h14"/>',
+ orbit:'<circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="4" transform="rotate(-35 12 12)"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
+ archive:'<path d="M3 4h15l3 3v13H3ZM7 4v6h9V4M8 20v-6h8v6"/>',
+ core:'<path d="M12 2 21 7v10l-9 5-9-5V7Z"/><path d="m12 6 5 6-5 6-5-6Z" fill="#57edee"/>',
  coin:'<circle cx="12" cy="12" r="10" fill="#b87224"/><circle cx="12" cy="12" r="7" fill="#f3ac3a"/><path d="m12 6 4 6-4 6-4-6Z" fill="#915218"/>',
  helmet:'<path d="M5 12a7 7 0 1 1 14 0l2 7-6 2-1-5h-4l-1 5-6-2Z" fill="#36637a"/><path d="M3 12h18M12 2v10M9 3h6"/>',
  swords:'<path d="m3 3 4 1 13 16m-7-2 5-5M21 3l-4 1L4 20m7-2-5-5M3 3l1 4 5 4m12-8-1 4-5 4"/>',
@@ -28,9 +30,9 @@ function updateTools(){
  $('#pause').title=paused?'전투 재개':'일시 정지'
 }
 function buildHUD(){
- $('#home').innerHTML=glyph('fortress')
+ $('#home').innerHTML=glyph('orbit')
  $('#region').innerHTML=glyph('map')+'<span></span> ▾'
- $('#status').innerHTML='<div class="stat gate">'+glyph('fortress')+'<span>성문 <b id="life"></b><i></i></span></div>'+
+ $('#status').innerHTML='<div class="stat gate">'+glyph('core')+'<span>코어 <b id="life"></b><i></i></span></div>'+
  '<div class="stat wallet">'+glyph('coin')+'<b id="coins"></b></div>'+
  '<div class="stat reserve">'+glyph('helmet')+'대기 <b id="reserve"></b></div>'+
  '<div class="waves"><b id="waveTitle"></b><div id="track"></div></div>'

@@ -1,19 +1,23 @@
 // One local campaign per browser origin. Never serialize effects or enemies.
 const saveKey='twilight-fortress:v1'
 const starter=[20,0,3,1,10,5,8,19]
-const freshProfile=()=>({version:1,deck:[...starter],map:0,known:[],awakened:[],best:themes.map(()=>0),run:null})
+const freshProfile=()=>({version:2,deck:[...starter],map:orbital,known:[],awakened:[],best:themes.map(()=>0),run:null})
 let profile=freshProfile(),activeRun=false,saveIssue='',blockedSave=false
 function decodeSave(raw){
  if(raw.length>64000)throw Error('size')
  const p=JSON.parse(raw)
+ // The original sixteen stages retain their indices, including ongoing runs.
+ if(p?.version===1&&Array.isArray(p.best)&&p.best.length===16){
+  p.best.push(0);p.version=2
+ }
  const int=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
  const unique=(a,max)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>int(i,max))
- if(p?.version!==1||!unique(p.deck,20)||p.deck.length!==R.deck_size||!int(p.map,15)||
+ if(p?.version!==2||!unique(p.deck,20)||p.deck.length!==R.deck_size||!int(p.map,themes.length-1)||
  !unique(p.known,20)||!unique(p.awakened,20)||!p.awakened.every(i=>p.known.includes(i))||
- !Array.isArray(p.best)||p.best.length!==16||!p.best.every(n=>int(n,15)))throw Error('profile')
+ !Array.isArray(p.best)||p.best.length!==themes.length||!p.best.every(n=>int(n,15)))throw Error('profile')
  const s=p.run
  if(s===null)return p
- if(!s||!int(s.stage,15)||!int(s.goal,20)||!int(s.wave,15)||typeof s.expedition!=='boolean'||
+ if(!s||!int(s.stage,themes.length-1)||!int(s.goal,20)||!int(s.wave,15)||typeof s.expedition!=='boolean'||
  (s.expedition?s.wave<10:s.wave>10)||!int(s.gold,100000)||!int(s.stock,10000)||!int(s.serial,10000)||
  !int(s.hp,R.gate_hp)||!s.hp||!int(s.seals,3)||!Array.isArray(s.units)||!unique(s.units.map(v=>v.slot),D.slots.length-1))throw Error('run')
  for(const v of s.units){
@@ -77,7 +81,7 @@ function startRun(s=null,initialStage=profile.map){
 function exportProfile(){
  const url=URL.createObjectURL(new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}))
  const link=document.createElement('a')
- link.href=url;link.download='황혼의산성-'+new Date().toISOString().slice(0,10)+'.json'
+ link.href=url;link.download='Riftwatch-'+new Date().toISOString().slice(0,10)+'.json'
  link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
 async function importProfile(file){

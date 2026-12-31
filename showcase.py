@@ -124,9 +124,9 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
           window.renderFrame=i=>{
             window.stampTime=i/24
             if(i===0){
-              paused=false;time=0;wave=3;seals=1;gold=400;stock=8;goal=0
-              chooseStage(0)
-              for(let k=0;k<3;k++)create(1,D.heroes[0].elites[k],D.slots[[20,17,18][k]])
+              paused=false;time=0;wave=3;seals=1;gold=400;stock=8;goal=1
+              chooseStage(orbital)
+              for(let k=0;k<3;k++)create(1,D.heroes[goal].elites[k],D.slots[[20,17,18][k]])
               refresh();muted=false;$('#sound').setAttribute('aria-pressed','true')
               tip('고급 병사 3명 준비 완료 · 영웅 합성')
             }

@@ -12,7 +12,7 @@ function openLobby(){
  lobby.hidden=false
  for(const el of lobby.parentElement.children)if(el!==lobby)el.inert=true
  if(!lobby.querySelector('.lobbyArt')){
- const art=sheets.fortress
+ const art=sheets.orbit
  art.className='lobbyArt';art.alt=''
  lobby.replaceChildren(art)
  lobby.insertAdjacentHTML('beforeend','<div id="hall"></div>')
@@ -51,11 +51,11 @@ function showHome(){
  const s=profile.run,map=profile.map
  const progress=activeRun?(playing?wave+'웨이브 교전 중':progressText(wave)):s?progressText(s.wave):''
  const resume=activeRun||!!s
- $('#hall').innerHTML='<div class="homeTop">'+badgeButton('records','fortress','기록 · 저장')+'</div>'+
- '<div class="brand"><div class="ornament">영 웅 &nbsp; 방 어 전</div><h1>황혼의 산성</h1>'+
- '<div class="mainChoice">'+badgeButton('launch','swords',resume?'이어하기':'출전 준비','gold')+
+ $('#hall').innerHTML='<div class="homeTop">'+badgeButton('records','archive','기록 · 저장')+'</div>'+
+ '<div class="brand"><div class="ornament">'+glyph('orbit')+' 리프트 워치 <i></i> 차원 방어전</div><h1>RIFT<span>WATCH</span></h1>'+
+ '<div class="mainChoice">'+badgeButton('launch','play',resume?'이어하기':'출전 준비','gold')+
  (resume?'<button id="another">새 전투</button>':'')+'</div>'+
- (resume?'<div class="saveLine">'+themes[activeRun?stage:s.stage][0]+'　·　'+progress+'　·　성문 '+(activeRun?hp:s.hp)+' / 20</div>':'')+
+ (resume?'<div class="saveLine">'+themes[activeRun?stage:s.stage][0]+'　·　'+progress+'　·　코어 '+(activeRun?hp:s.hp)+' / 20</div>':'')+
  '<div class="libraryLinks">'+badgeButton('codex','book','영웅 도감')+badgeButton('deckEdit','helmet','덱 편성')+badgeButton('mapSelect','map','전장 선택')+'</div></div>'+
  '<div class="homeBand"><div><div class="bandLabel"><b>출전 덱</b> <small>영웅 '+R.deck_size+'명</small></div><div class="lineup"></div></div>'+
  '<div><div class="bandLabel"><b>새 전투 전장</b><small>최고 '+profile.best[map]+'웨이브</small></div><button id="fieldCard"><span>'+themes[map][0]+'　›</span></button></div></div>'+
@@ -117,14 +117,16 @@ function library(edit,hero=profile.deck[deckSlot],exalted=false){
  select(hero,exalted)
 }
 function maps(){
- pageFrame('전장 선택','일반 전장 12곳　·　축제 전장 4곳','<div id="mapGrid"></div><div id="chosen"></div>')
+ pageFrame('전장 선택','궤도 기지　·　세계 전장 12곳　·　축제 전장 4곳','<div id="mapGrid"></div><div id="chosen"></div>')
  function preview(i){
- Array.from($('#mapGrid').children).forEach((b,k)=>b.classList.toggle('picked',k===i))
- $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>　'+themes[i][2]+'　'+(i===seasonal?'축제 적 처치 +6 G':i>=12?'연습 모드':'')+'</div><button id="chooseMap" class="gold">새 전투 전장으로 선택</button>'
+ Array.from($('#mapGrid').children).forEach((b,k)=>b.classList.toggle('picked',stageOrder[k]===i))
+ $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>　'+themes[i][2]+'　'+(i===seasonal?'축제 적 처치 +6 G':festivalStage(i)?'연습 모드':'')+'</div><button id="chooseMap" class="gold">새 전투 전장으로 선택</button>'
  byId('chooseMap',()=>{profile.map=i;persist();showHome()})
  }
- themes.forEach(([name,country],i)=>{
+ stageOrder.forEach(i=>{
+ const [name,country]=themes[i]
  const b=document.createElement('button')
+ b.dataset.stage=i
  b.innerHTML='<span><small>'+(i===seasonal?'★ 축제 진행 중':country)+'</small>'+name+'</span><i>'+profile.best[i]+' / 15</i>'
  buttonArt(b,i,true);b.onclick=()=>preview(i);$('#mapGrid').append(b)
  })
@@ -134,7 +136,7 @@ function records(){
  const s=profile.run
  pageFrame('기록 · 저장','이 브라우저의 저장 데이터',
  '<div class="saveBox"><h3>'+(s?themes[s.stage][0]+'　·　'+progressText(s.wave):'저장한 전장이 없습니다')+'</h3>'+
- (s?'<p>성문 '+s.hp+' / 20　·　금화 '+s.gold+'　·　대기 병사 '+s.stock+'　·　인장 '+s.seals+'</p>':'')+
+ (s?'<p>코어 '+s.hp+' / 20　·　금화 '+s.gold+'　·　대기 병사 '+s.stock+'　·　인장 '+s.seals+'</p>':'')+
  '<div class="stats"><span>최고 웨이브 <b>'+Math.max(...profile.best)+'</b></span><span>합성 <b>'+profile.known.length+' / 21</b></span><span>초월 <b>'+profile.awakened.length+' / 21</b></span></div>'+
  '<p>전투 준비 중에는 변경할 때마다 저장됩니다.<br>교전 중 새로고침하면 해당 웨이브 시작 전으로 돌아갑니다.<br>다른 기기나 새 버전으로 옮길 때는 저장 파일을 내보내세요.</p>'+
  '<button id="exportSave" class="gold">저장 파일 내보내기</button>　<button id="importSave">불러오기</button><input type="file" hidden id="saveInput" accept=".json,application/json">'+

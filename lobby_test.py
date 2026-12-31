@@ -25,7 +25,7 @@ if __name__=='__main__':
         Thread(target=server.serve_forever,daemon=True).start()
         b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
         t=b.new_page(viewport={'width':1440,'height':810})
-        t.set_default_timeout(12000)
+        t.set_default_timeout(30000)
         errors=[]
         t.on('pageerror',lambda e:(errors.append(str(e)),print(str(e)[:220],flush=True)))
         t.goto('http://127.0.0.1:%s/'%server.server_port)
@@ -33,6 +33,12 @@ if __name__=='__main__':
         run=t.evaluate
         t.wait_for_selector('#launch')
         t.screenshot(path='lobby.png')
+        assert run('profile.map===orbital&&profile.best.length===17')
+        assert run('''()=>{
+            const old={...profile,version:1,map:0,best:Array(16).fill(3)}
+            const migrated=decodeSave(JSON.stringify(old))
+            return migrated.version===2&&migrated.map===0&&migrated.best[15]===3&&migrated.best[16]===0
+        }''')
         click('#codex')
         click('#form')
         t.screenshot(path='codex.png')
@@ -48,12 +54,24 @@ if __name__=='__main__':
         t.screenshot(path='deck.png')
         click('#backHome')
         click('#mapSelect')
-        assert t.locator('#mapGrid button').count()==16
-        click('#mapGrid button:nth-child(3)')
+        assert t.locator('#mapGrid button').count()==17
+        assert run('new Set(stageOrder).size===17&&stageOrder.every(i=>themes[i])')
+        assert t.locator('#mapGrid .picked').get_attribute('data-stage')=='16'
         t.screenshot(path='fields.png')
+        click('#mapGrid button[data-stage="2"]')
         click('#chooseMap')
         click('#launch')
         assert run('stage===2 && goal===9')
+        click('#region')
+        assert '죽림 관문' in t.locator('#cards button.active').inner_text()
+        click('#cards button:first-child')
+        click('aside button')
+        assert run('stage===orbital&&profile.run.stage===orbital')
+        click('#region')
+        t.locator('#cards button',has_text='단풍 산성').click()
+        click('aside button')
+        assert run('stage===0&&profile.run.stage===0')
+        run('chooseStage(2)')
         click('#book')
         click('article .lineup button:nth-child(2)')
         assert run('goal===0')

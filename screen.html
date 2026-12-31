@@ -1,18 +1,18 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>황혼의 산성 · 영웅 방어전</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RIFTWATCH · 리프트 워치</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#06151b;display:grid;place-items:center;height:100dvh;color:#fff1d4;font:1.08cqw system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#06151b;display:grid;place-items:center;height:100dvh;color:#e1f5ff;font:1.08cqw system-ui,sans-serif}
 main{width:min(100vw,177.7778dvh);aspect-ratio:16/9;position:relative;container-type:inline-size;overflow:hidden}
 canvas{width:100%;display:block;cursor:pointer;touch-action:manipulation}
 section{display:flex;align-items:center;gap:.65cqw}
-strong{font: bold 1.6cqw serif;color:#ffda89}small{font-size:.94cqw;color:#a8c9cd}
+strong{font: bold 1.6cqw system-ui;color:#8cfaff}small{font-size:.94cqw;color:#a8c9cd}
 button{font:inherit;font-size:1.11cqw;color:inherit;background:linear-gradient(#2b4858,#162633);border:1px solid #668390;border-radius:.48cqw;padding:.57cqw .84cqw;cursor:pointer;font-weight:650;box-shadow:inset 0 0 0 .18cqw #081c2640}
-button:hover,.active{border-color:#ffda7d;color:#ffe09a;background:#365666}button:disabled{opacity:.52;cursor:default}.gold{background:linear-gradient(#ffe190,#ce8936);border-color:#ffdd87;color:#321e14}.mint{background:linear-gradient(#238378,#145055);border-color:#62e3bc}
+button:hover,.active{border-color:#75f2ff;color:#c8f7ff;background:#195176}button:disabled{opacity:.52;cursor:default}.mint{background:linear-gradient(#238378,#145055);border-color:#62e3bc}
 #tip{position:absolute;bottom:21%;left:50%;transform:translateX(-50%);background:#081c26e6;border:1px solid #a89c6d;padding:.46cqw 1.2cqw;border-radius:2cqw;pointer-events:none;white-space:nowrap}
 .zoomed #tip{top:9%;bottom:auto;left:1%;transform:none;font-size:.93cqw;background:#081c26bf}
 #veil{position:absolute;inset:0;background:#06131dc9;display:grid;place-items:center}#veil[hidden]{display:none}article{background:#102731;border:1px solid #dbae61;padding:2cqw;border-radius:1cqw;text-align:center}#roster{display:grid;grid-template-columns:repeat(3,1fr);gap:.45cqw;margin:1cqw}#roster button{width:20cqw}p{line-height:1.8}
 body{font-size:min(1.08vw,1.92vh)}
 
-article{background:linear-gradient(130deg,#15333e,#0b1724);padding:1.5cqw}
+article{background:linear-gradient(130deg,#132d4c,#080f20);padding:1.5cqw}
 #tabs{margin-bottom:1.4cqw}#tabs strong{margin-right:auto}
 .spread{display:flex;gap:2cqw;align-items:center}
 aside{display:grid;gap:.65cqw;width:22cqw;justify-items:center;line-height:1.35}
@@ -20,20 +20,22 @@ aside canvas{width:21cqw;cursor:default;filter:drop-shadow(0 .5cqw .45cqw #0007)
 aside button{width:90%}
 #cards{display:grid;grid-template-columns:repeat(7,8.7cqw);gap:.45cqw;align-content:center;height:40cqw}
 #cards button{font-size:1cqw;padding:.5cqw .15cqw;background:radial-gradient(ellipse at 50% 40%,#395461,#101c2c);border-color:#637382}
-#cards button.active,#cards button:hover{background:radial-gradient(#836238,#28242b);border-color:#ffce70}
+#cards button.active,#cards button:hover{background:radial-gradient(#1a829f,#162851);border-color:#69ffff}
 #cards canvas{width:8cqw;margin:auto auto .32cqw}
-#cards.maps{grid-template-columns:repeat(4,15.4cqw)}
-#cards.maps canvas{width:13cqw}
+#cards.maps{grid-template-columns:repeat(5,12.3cqw)}
+#cards.maps canvas{width:11.3cqw}
 #tabs button{padding:.48cqw .85cqw}
 #cards.ascended button{background:radial-gradient(ellipse at 50% 40%,#674570,#201a34);border-color:#93704c}
 #cards.ascended button.active{background:radial-gradient(#ac722d,#3e243e);border-color:#ffd183}
+#cards.maps button:first-child{grid-area:span 2/span 2;border-color:#60e2ff}
+#cards.maps button:first-child canvas{width:24cqw}
 /*HUD*/
 /*LOBBY*/
 </style><main><canvas width="1440" height="810"></canvas>
-<header><button id="home" aria-label="로비" title="로비로 이동">⌂</button><button class="gold" id="region">전장 · 단풍 산성 ▾</button><span id="status"></span><button id="ascend" title="3·6·9 웨이브 방어로 초월 인장 획득">✦ 초월 0</button><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><button id="sound">소리 끔</button><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
+<header><button id="home" aria-label="로비" title="로비로 이동">⌂</button><button class="gold" id="region">전장 · 궤도 기지 ▾</button><span id="status"></span><button id="ascend" title="3·6·9 웨이브 방어로 초월 인장 획득">✦ 초월 0</button><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><button id="sound">소리 끔</button><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
 <div id="tip"></div>
 <footer><div><section id="lineup"><b>일반 병사</b><small>선택 후 빈자리에 배치</small></section><div id="troops"></div></div>
 <div id="recipe"></div><div id="actions"><button id="hire" class="gold">병사 4명 모집 · 50</button><button id="book">영웅 선택 · 21명</button><button id="skill" class="mint">궁극기</button></div></footer>
-<div id="veil" hidden><article></article></div><div id="lobby"><div class="opening">황혼의 산성</div></div></main>
+<div id="veil" hidden><article></article></div><div id="lobby"><div class="opening">RIFTWATCH</div></div></main>
 <script>const ART=/*ART*/;const D=/*DATA*/;
 /*GAME*/</script></html>

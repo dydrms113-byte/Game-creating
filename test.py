@@ -30,11 +30,11 @@ with sync_playwright() as p:
  t.evaluate('''()=>{
  for(let tab=0;tab<5;tab++){
  gallery(tab)
- if($('#cards').children.length!==[21,18,9,16,21][tab])throw Error('gallery')
+ if($('#cards').children.length!==[21,18,9,17,21][tab])throw Error('gallery')
  for(let card of $('#cards').children)card.click()
  closeBook()
  }
- for(let i=0;i<16;i++){
+ for(let i=0;i<17;i++){
  chooseStage(i)
  if(stage!==i||D.slots.some(([x,y])=>x<30||x>1410||y<118||y>610))throw Error('slots '+i)
  for(let p of paths){
@@ -42,7 +42,7 @@ with sync_playwright() as p:
  }
  count=3;serial=2;spawn()
  let e=enemies.pop(),before=gold
- if(e.festival!==(i>=12))throw Error('festival')
+ if(e.festival!==(i>=12&&i<=15))throw Error('festival')
  hit(e,10000,'#ff0000')
  if(gold-before!==(i===seasonal?12:6))throw Error('reward')
  gold=before;fx.length=0;draw()
