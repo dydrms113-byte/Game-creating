@@ -152,6 +152,7 @@ function updatePet(f,dt){
 function combatStep(dt){
  for(const f of [...fx]){
  if(f.start>time)continue
+ if(f.ritual&&!f.cancelled)ritualStep(f)
  if(f.fall&&!f.landed&&time-f.start>=f.dur*.52)fallSound(f)
  if(f.finale&&!f.landed&&time-f.start>=f.dur*.44)triggerFinale(f)
  if(f.redirect&&f.target.life<=0){

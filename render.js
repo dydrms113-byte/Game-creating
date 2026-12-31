@@ -30,7 +30,7 @@ function zoomTo(level,focus){
  document.querySelector("main").classList.toggle("zoomed",z>1)
  pan(...focus)
  sprites.clear()
- $('#zoom').textContent='확대 '+z+'×'
+ updateTools()
  canvas.style.cursor=z===1?'pointer':'grab'
 }
 function setupCamera(){

@@ -46,8 +46,7 @@ function ascend(u){
  if(u.id===15)u.range+=70
  if(u.id===11)u.barrier=true
  selected=u;mode=null;manual=true;closeBook()
- fx.push({sigil:true,hero:u.id,pos:[...u.pos],color:'#ffcb62',start:time,dur:1.3,text:ascensions[u.id][0]})
- tone(220,.75,1240);refresh()
+ ceremony(u);refresh()
  tip('✦ '+u.name+' 초월 · '+ascensions[u.id][2])
 }
 function ascensionPanel(i,info,action){

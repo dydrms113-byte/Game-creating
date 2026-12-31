@@ -116,6 +116,31 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
             draw()
           }
         }""")
+    promotion='--promotion' in sys.argv
+    if promotion:
+        t.evaluate("""()=>{
+          window.requestAnimationFrame=()=>{}
+          window.renderFrame=i=>{
+            window.stampTime=i/24
+            if(i===0){
+              paused=false;time=0;wave=3;seals=1;gold=400;stock=8;goal=0
+              chooseStage(0)
+              for(let k=0;k<3;k++)create(1,D.heroes[0].elites[k],D.slots[[20,17,18][k]])
+              refresh();muted=false;$('#sound').setAttribute('aria-pressed','true')
+              tip('고급 병사 3명 준비 완료 · 영웅 합성')
+            }
+            if(i===20)$('nav').lastElementChild.click()
+            if(i===85)$('#ascend').click()
+            if(i===112)$('aside button').click()
+            if(i===184){
+              if(!selected?.ascended||seals||gold!==250)throw Error('promotion')
+              $('#go').click()
+              for(let j=0;j<128;j++)tick(1/48)
+            }
+            if($('#veil').hidden){tick(1/48);tick(1/48)}
+            draw()
+          }
+        }""")
     video='--video' in sys.argv
     if video:
         enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',tmp+'/scene.mp4'],stdin=subprocess.PIPE)
@@ -123,7 +148,8 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         t.evaluate('i=>renderFrame(i)',i)
         if motion and i in [18,83,183,265]:t.screenshot(path=['sweep.png','coil.png','collapse.png','fallen.png'][i//72])
         if patrol and i in [36,128,235]:t.screenshot(path=['idle.png','march.png','frost.png'][i//96])
-        if not patrol and not motion and i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
+        if promotion and i in [12,29,52,148,265]:t.screenshot(path=['hud.png','converge.png','fusion.png','awakening.png','defense.png'][[12,29,52,148,265].index(i)])
+        if not promotion and not patrol and not motion and i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
         if video: enc.stdin.write(t.screenshot(type='jpeg',quality=96))
     if video:
         enc.stdin.close()
@@ -137,6 +163,6 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
           for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
           return btoa(s)
         }""")
-        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','patrol.mp4' if patrol else 'motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','promotion.mp4' if promotion else 'patrol.mp4' if patrol else 'motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
     assert not errors,errors
     b.close()

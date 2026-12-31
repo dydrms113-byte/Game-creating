@@ -18,7 +18,7 @@ const back=document.createElement('canvas')
 back.width=2880;back.height=1620
 const original=structuredClone({slots:D.slots,paths:D.paths})
 function paintBoard(){
- $('#region').textContent='전장 · '+themes[stage][0]+' ▾'
+ $('#region span').textContent=themes[stage][0]
  c=back.getContext('2d')
  c.setTransform(2,0,0,2,0,0)
  tile(c,stage,0,63,1440,590,true)
@@ -86,35 +86,11 @@ $('#return').onclick=()=>{
  tip('회수한 병력을 대기 병사로 돌려보냈습니다.');refresh()
 }
 function refresh(){
- $('#return').disabled=!selected||selected.ascended||playing||paused
- $('#ascend').textContent='✦ 초월 '+seals
- $('#ascend').classList.toggle('lit',seals>0&&gold>=price)
-
- $('#status').textContent='성문  '+hp+' / 20       ◆  '+gold+' G       대기 병사  '+stock+'명     '+(expedition?'원정 ':'웨이브 ')+wave+' / '+maxWave()
- $('#go').disabled=playing||paused;$('#go').textContent=playing?'교전 중':bossWave(wave+1)?'보스 도전 ▸':'전투 시작 ▸'
- $('#hire').disabled=gold<R.recruit_price
- $('#troops').innerHTML=D.units.map((n,i)=>'<button class="'+(mode===i?'active':'')+'" style="color:'+colors[i]+'">'+n+' '+available(0,i).length+'</button>').join('')
- Array.from($('#troops').children).forEach((b,i)=>b.onclick=()=>{
- if(!stock)return tip('오른쪽에서 병사를 먼저 모집하세요.')
- selected=null;mode=i;refresh();tip(D.units[i]+' · 빈 원을 눌러 배치하세요. 연속 배치도 가능합니다.')
- })
- let hero=D.heroes[goal]
- if(ready)Array.from($('#troops').children).forEach((b,i)=>b.prepend(icon(24+i)))
- $('#recipe').innerHTML='<section><strong>'+hero.name+'</strong><small>'+hero.skill+'  /  '+hero.ultimate+'</small></section><nav></nav>'
- if(ready){
- let img=icon(goal);img.onclick=()=>gallery();$('#recipe section').prepend(img)
- }
- for(let i of hero.elites){
- let b=document.createElement('button'),have=available(1,i).length,ready=ingredients(1,i)
- b.innerHTML=D.elite[i]+(have?' ✓':ready?' ↑':'')+'<br><small>'+D.pairs[i].map(j=>D.units[j]).join(' + ')+'</small>'
- if(ready)b.className='mint';if(mode===8+i)b.className='active'
- b.onclick=()=>merge(1,i);$('nav').append(b)
- }
- let b=document.createElement('button');b.textContent='영웅 합성';b.className=ingredients(2,goal)?'gold':'';b.onclick=()=>merge(2,goal);$('nav').append(b)
- let u=selected?.t===2?selected:units.find(v=>v.t===2&&v.cd<=0)||units.find(v=>v.t===2)
- $('#skill').disabled=!u||u.cd>0||!playing||paused
- $('#skill').textContent=u?skillName(u)+(u.cd>0?' '+Math.ceil(u.cd)+'초':' ⚡'):'궁극기 대기'
- $('#skill').title=u?skillDetail(u)+' · '+disciplines[u.id][3]:'';$('#skill').onclick=()=>ultimate(u)
+ if(!ready)return
+ updateStatus();recipeHUD();skillHUD()
+}
+function missingSoldiers(id){
+ return D.pairs[id].filter((i,k,a)=>available(0,i).length<=a.slice(0,k).filter(j=>j===i).length)
 }
 function create(t,id,pos){
  let h=t===2?D.heroes[id]:null
@@ -126,7 +102,7 @@ function create(t,id,pos){
 function merge(t,id){
  let parts=ingredients(t,id)
  if(!parts&&t===1){
- let missing=D.pairs[id].filter((i,k,a)=>available(0,i).length<=a.slice(0,k).filter(j=>j===i).length)
+ let missing=missingSoldiers(id)
  if(stock>=missing.length){
  mode=8+id;selected=null;refresh()
  return tip('빈자리를 누르면 '+missing.map(j=>D.units[j]).join(' + ')+' 배치 후 '+D.elite[id]+' 합성 · 대기 병사 '+missing.length+'명 사용')
@@ -136,11 +112,12 @@ function merge(t,id){
  let base=parts.includes(selected)&&manual?selected:parts[0];manual=false
  for(let u of parts)units.splice(units.indexOf(u),1)
  selected=create(t,id,base.pos);mode=null
- burst(base.pos,selected.color,73,selected.name);tone(300,.4,1050);refresh();tip(selected.name+' 합성 완료 · 빈자리를 눌러 이동할 수 있습니다.')
+ ceremony(selected,parts);refresh();tip(selected.name+' 합성 완료 · 빈자리를 눌러 이동할 수 있습니다.')
 }
 canvas.onclick=e=>{
  if(paused||over)return
  if(skipClick)return
+ if(skipCeremony()&&mode===null)return
  let p=worldPoint(e)
  let pos=D.slots.find(s=>dist(p,s)<30)||units.find(u=>dist(p,[u.pos[0],u.pos[1]-32])<23)?.pos
  let unit=units.find(u=>u.pos===pos)
@@ -164,15 +141,15 @@ $('#hire').onclick=()=>{if(gold<R.recruit_price)return;gold-=R.recruit_price;sto
 $('#ascend').onclick=()=>gallery(4)
 $('#book').onclick=()=>gallery()
 $('#region').onclick=()=>gallery(3)
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBook()})
-$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;if(output)output.gain.value=muted?0:1;$('#sound').textContent=muted?'소리 끔':'소리 켬';tone(500)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#veil').hidden)skipCeremony();else closeBook()}})
+$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;if(output)output.gain.value=muted?0:1;updateTools();tone(500)}
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
-$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'▶ 재개':'Ⅱ 정지';refresh()}
+$('#pause').onclick=()=>{paused=!paused;refresh()}
 $('#go').onclick=()=>{
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
- wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
+ skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
  tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'성문을 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
 function finish(win){
@@ -271,6 +248,7 @@ function figureInfo(u){
 }
 function draw(){
  if(!ready)return
+ skillFill()
  startScene()
  const finale=fx.findLast(f=>f.finale&&time>=f.start)
  const phase=finale?(time-finale.start)/finale.dur:0
@@ -297,7 +275,8 @@ function draw(){
  if(selected){
  let [x,y]=selected.pos;c.strokeStyle='#a5ffe5';c.lineWidth=2;oval(x,y,selected.range,selected.range,'#70ffcf22');c.stroke();glow(x,y,40,'#8dffeca8')
  }
- const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(visible).sort((a,b)=>a.pos[1]-b.pos[1])
+ const ritual=fx.find(f=>f.ritual&&!f.compact&&!f.cancelled&&units.includes(f.unit)&&!playing&&dist(f.pos,f.unit.pos)<1)
+ const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(u=>u!==ritual?.unit&&visible(u)).sort((a,b)=>a.pos[1]-b.pos[1])
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
@@ -307,6 +286,10 @@ function draw(){
  const scene=bodies.length?[...actors,...bodies].sort((a,b)=>a.pos[1]-b.pos[1]):actors
  for(const u of scene)u.fall?drawFall(u):figure(u)
  for(let f of fx){
+ if(f.ritual){
+ if(f.compact&&!f.cancelled&&units.includes(f.unit))localRitual(f,clamp01((time-f.start)/f.dur))
+ continue
+ }
  if(f.fall||f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
@@ -326,6 +309,8 @@ function draw(){
  for(const u of actors)figureInfo(u)
  combatText()
  for(const u of actors)if(u.path)warning(u,appearance(u).size)
+ if(ritual)showcaseRitual(ritual,clamp01((time-ritual.start)/ritual.dur))
+ $('#tip').hidden=!!ritual
  c.restore()
 }
 let last=performance.now()
@@ -345,6 +330,6 @@ function icon(id){
  return icons.get(id)
 }
 loaded.then(()=>{
- setupCamera();measurePoses();ready=true;paintBoard();refresh();requestAnimationFrame(frame)
+ setupCamera();measurePoses();ready=true;buildHUD();paintBoard();refresh();requestAnimationFrame(frame)
  if(seasonal!==undefined)tip('★ '+themes[seasonal][0]+' 진행 중 · 왼쪽 위 전장 메뉴에서 참여하세요.')
 })
