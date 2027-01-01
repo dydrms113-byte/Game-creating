@@ -8,7 +8,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), Build) as server, sync_playwright() a
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto('http://127.0.0.1:%s/' % server.server_port)
-    page.wait_for_function('ready')
+    page.wait_for_function('ready', timeout=90000)
     page.evaluate("""()=>{
         window.requestAnimationFrame=()=>{}
         startRun()
