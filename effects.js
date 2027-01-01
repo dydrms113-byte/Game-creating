@@ -20,6 +20,9 @@ function castSeal(f,k){
 function impactFX(f,k){
  const col=f.color,p=Math.sqrt(k),r=p*f.radius
  c.save();c.translate(...f.pos)
+ if(f.text&&!fx.some(v=>v.link&&dist(v.pos,f.pos)<v.radius)){
+  sequence(spellRows[f.style],0,-14,122,.34+.66*k,lessMotion.matches?.3:.76,f.direction)
+ }
  c.globalAlpha=(1-k)**1.4
  c.globalCompositeOperation='lighter'
  glow(0,0,Math.max(1,r*.8),col+'bc')
@@ -59,10 +62,11 @@ function damageNumber(e,d){
  const f={number:true,start:time,dur:.58,pos:center(e),value:d}
  e.number=f;fx.push(f)
 }
-function combatText(){
- const occupied=[]
+function combatText(occupied){
  const top=camera.y-287/camera.zoom
- const busy=fx.some(f=>f.finale&&time>=f.start)
+ const busy=fx.some(f=>(f.finale||f.link||f.invoke)&&time>=f.start)
+ const reserved=busy?enemies.map(e=>({x:e.pos[0],y:e.pos[1]-appearance(e).size-7,width:e.boss?42:21})):[]
+ let numbers=0
  const scale=Math.sqrt(camera.zoom)
  for(const f of [...fx].sort((a,b)=>Number(!!a.number)-Number(!!b.number))){
  if(!(f.sigil||f.number||f.text)||time<f.start)continue
@@ -71,11 +75,12 @@ function combatText(){
  const size=(f.number?16:f.sigil?22:17)/scale
  const x=f.pos[0],width=msg.length*size/2
  let y=f.pos[1]-(f.finale?112:f.sigil?89:f.number?34:56)-k*21
- if(f.number&&(x<camera.x-715/camera.zoom+width||x>camera.x+715/camera.zoom-width||busy&&k>.68))continue
+ if(f.number&&(x<camera.x-715/camera.zoom+width||x>camera.x+715/camera.zoom-width||busy&&(k>.68||numbers>=4)))continue
  y=Math.max(top+size,y)
  const overlap=()=>occupied.some(b=>Math.abs(b.x-x)<b.width+width&&Math.abs(b.y-y)<size+3)
  for(let j=0;j<4&&overlap()&&y>top+2*size+4;j++)y-=size+4
- if(f.number&&overlap())continue
+ if(f.number&&(overlap()||reserved.some(b=>Math.abs(x-b.x)<width+b.width&&Math.abs(y-b.y)<size+2)))continue
+ if(f.number)numbers++
  occupied.push({x,y,width})
  c.save();c.globalAlpha=Math.min(1,(1-k)*3)
  label(x,y,msg,f.number?'#ffed9f':f.color,size)

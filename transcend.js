@@ -92,14 +92,13 @@ function ascensionRing(u){
  const [x,y]=u.pos
  c.save();c.translate(x,y);c.scale(1,.43)
  const ship=u.id===0,r=ship?62:39
- c.rotate(time*.9)
- for(let i=0;i<3;i++){
- const k=(time*.72+i/3)%1
- c.globalAlpha=1-k
- c.beginPath();c.arc(0,0,r*(.72+.48*k),0,tau)
- c.strokeStyle=ship?'#81faff':'#ffda78';c.lineWidth=3;c.stroke()
+ c.rotate(lessMotion.matches?0:time*.55)
+ c.globalAlpha=.61
+ for(let i=0;i<6;i++){
+ c.beginPath();c.arc(0,0,r,tau*i/6+.15,tau*(i+1)/6-.15)
+ c.strokeStyle=ship?'#81faff':'#ffda78';c.lineWidth=1.6;c.stroke()
  }
- c.globalAlpha=.95
+ c.globalAlpha=.73
  for(let i=0;i<6;i++){
  c.rotate(tau/6)
  line([[r-5,0],[r,5],[r+5,0],[r,-5]],1,'#fffbd0',ship?'#38bcf4':'#ffb12e')

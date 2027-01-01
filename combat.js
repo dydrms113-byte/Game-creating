@@ -183,11 +183,9 @@ function drawEffect(f,k){
  c.globalAlpha=1-.35*k
  const weight=f.tier===3?1.45:f.tier===2?1:f.tier===1?.77:.56
  if(kind==='arc'||kind==='bolt'){
- const p=Array.from({length:13},(_,j)=>{
- const t=j/12,w=Math.sin(Math.PI*t)*Math.sin(j*17+Math.floor(time*45))*13
- return [a+dx*t-Math.sin(angle)*w,b+dy*t+Math.cos(angle)*w]
- })
- line(p,10*weight,col+'66');line(p,5*weight,col);line(p,1.8*weight,'white')
+ const branch=!lessMotion.matches&&f.tier>=2&&f.ult===undefined
+ fork([a,b],[x,y],lessMotion.matches?0:Math.floor(time*31),weight,col,branch)
+ if(branch)glow(a+dx*k,b+dy*k,21*weight,col+'c2')
  if(f.tier>=2)stamp(2,x,y,44*weight,.82)
  }else if(kind==='cut'){
  const reach=Math.hypot(dx,dy)
@@ -204,7 +202,20 @@ function drawEffect(f,k){
  const arc=kind==='shell'?44:kind==='arrow'?6:15
  const point=t=>[a+dx*t,b+dy*t-arc*4*t*(1-t)]
  const p=point(k),q=point(Math.max(0,k-.14))
- for(let j=0;j<6;j++)line([point(Math.max(0,k-(j+1)*.06)),point(Math.max(0,k-j*.06))],7-j,col+'93')
+ const length=Math.min(k,kind==='arrow'?.29:.43)
+ const trail=Array.from({length:11},(_,j)=>point(k-length*j/10))
+ line(trail,10*weight,col+'38')
+ for(let j=0;j<10;j++){
+ const v=1-j/10
+ line([trail[j],trail[j+1]],v*6*weight,col+'c3')
+ if(f.tier>=2&&!lessMotion.matches&&j%3===2){
+ const [tx,ty]=trail[j]
+ const lift=kind==='shell'?-j:Math.sin(j*7+k*9)*j
+ glow(tx,ty+lift,4*weight,col+'ee')
+ oval(tx,ty+lift,1.2,1.2,'#fff9d2')
+ }
+ }
+ line(trail.slice(0,6),1.7*weight,'#fffbde')
  c.save();c.translate(...p);c.rotate(Math.atan2(p[1]-q[1],p[0]-q[0]))
  glow(0,0,17*weight,col+'dc')
  if(f.tier>=2){

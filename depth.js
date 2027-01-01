@@ -97,18 +97,22 @@ function spellVolume(f,k){
  }
  }
  c.restore()
+ const row=f.finale?finisherRows[f.id]:spellRows[f.kind]
+ const size=(f.invoke?131:245)*(1+.1*lift)
+ const phase=k<.44?k*.5/.44:.5+(k-.44)*.5/.56
+ sequence(row,cx,cy-size*(blade?.10:.23),size,phase,lessMotion.matches?.38:.88,dir)
  }
  let drawn=false
  function spirit(){
  if(drawn||(core[2]>0)!==front)return
  drawn=true
  c.globalAlpha=1
- stamp(f.art,core[0],core[1],(wave?177:145)*(.67+.38*lift)*core[3],alpha*.93,blade?.38*(k-.44):0,dir)
+ stamp(f.art,core[0],core[1],(wave?177:145)*(.67+.38*lift)*core[3],alpha*.81,blade?.38*(k-.44):0,dir)
  }
  for(const p of parts){
  if((p.z>0)!==front)continue
  if(p.z>=core[2])spirit()
- c.globalAlpha=alpha*p.opacity
+ c.globalAlpha=alpha*p.opacity*(front?.64:.82)
  const {a,b,d,e}=p
  if(d){
  c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(e[0],e[1]);c.lineTo(d[0],d[1])

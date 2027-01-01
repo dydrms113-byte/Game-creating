@@ -233,7 +233,7 @@ function figure(u){
  const pulse=Math.sin(time*3.2+x*.08)
  c.save();c.translate(x,y)
 
- if(hero||u.boss)glow(0,-size*.34,size*.65,(hero?u.color:'#ff4934')+'77')
+ if(u.boss)glow(0,-size*.4,size*.57,'#ff493439')
  // Discrete movement and cast FX preserve the painted silhouette.
  c.scale(u.face||1,1)
  if(u.pet)c.translate(0,pulse*3)
@@ -241,14 +241,25 @@ function figure(u){
  if(!hero&&!bad&&time>=u.fire&&time-u.fire<.18)glow(size*.32,-size*.5,22,u.color+'cf')
  c.restore()
 }
-function figureInfo(u){
+function figureInfo(u,labels){
  const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
  const {size}=appearance(u)
  if(bad){
  const state=time<u.stun?'기절':time<u.burn?'화상':time<u.mark?'표식':time<u.slow?'감속':''
  if(u.shield>0)drawGuard(u,size)
- if(state&&!u.prep)label(x,y-size-16,state,'#ffdfa3',12)
- if(time<u.flash)glow(x,y-23,32,'#fffce6ee')
+ if(state&&!u.prep){
+ const sy=y-size-16
+ // Group repeated status text, but mark each affected enemy at its HP bar.
+ const crowded=labels.some(b=>Math.abs(b.y-sy)<21&&Math.abs(b.x-x)<(b.state===state?74:33))
+ if(crowded||sy<camera.y-292/camera.zoom+13){
+ oval(x,y-size-10,3.6,3.6,'#0d1120')
+ oval(x,y-size-10,2.4,2.4,'#ffdfa3')
+ }else{
+ label(x,sy,state,'#ffdfa3',12)
+ labels.push({x,y:sy,width:16,state})
+ }
+ }
+ if(time<u.flash)glow(x,y-23,19,'#fffce671')
  let w=u.boss?76:34;c.fillStyle='#151022';c.fillRect(x-w/2-1,y-size-4,w+2,6)
  c.fillStyle=u.festival?'#ffb348':u.boss?'#ff7434':u.elite?'#ffd357':'#ff5d67';c.fillRect(x-w/2,y-size-3,w*u.life/u.max,4)
  }else if(!u.pet){skillPips(u,x,y);label(x,y+16,(u.ascended?'✦ ':'')+u.name,u.ascended?'#ffcc58':hero?'#ffe683':'#efffff',(hero?16:13)/Math.sqrt(camera.zoom))}
@@ -284,12 +295,14 @@ function draw(){
  }
  const ritual=fx.find(f=>f.ritual&&!f.compact&&!f.cancelled&&units.includes(f.unit)&&!playing&&dist(f.pos,f.unit.pos)<1)
  const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(u=>u!==ritual?.unit&&visible(u)).sort((a,b)=>a.pos[1]-b.pos[1])
+ illuminate()
  for(const f of fx)if(f.link)linkField(f)
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
  .map(f=>spellVolume(f,clamp01((time-f.start)/f.dur)))
  for(const render of volumes)render(false)
+ for(const f of fx)if(f.link)eruption(f,false)
  const bodies=fx.filter(f=>f.fall&&visible(f))
  const scene=bodies.length?[...actors,...bodies].sort((a,b)=>a.pos[1]-b.pos[1]):actors
  for(const u of scene)u.fall?drawFall(u):figure(u)
@@ -315,8 +328,10 @@ function draw(){
  c.restore()
  }
  for(const render of volumes)render(true)
- for(const u of actors)figureInfo(u)
- combatText()
+ for(const f of fx)if(f.link)eruption(f,true)
+ const labels=[]
+ for(const u of actors)figureInfo(u,labels)
+ combatText(labels)
  for(const f of fx)if(f.link)drawLink(f)
  for(const u of actors)if(u.path)warning(u,appearance(u).size)
  if(ritual)showcaseRitual(ritual,clamp01((time-ritual.start)/ritual.dur))

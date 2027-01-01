@@ -36,7 +36,7 @@ function train(baseX,baseY,length,width,colour,phase,wind,tilt,hair){
  const flutter=Math.sin(phase-t*4.4)+.42*Math.sin(phase*1.71-t*7)
  const angle=tilt+(hair?.34:.26)*flutter*(.12+t)*wind+.24*t
  if(j){x-=length/count*Math.cos(angle);y+=length/count*Math.sin(angle)}
- const w=width*(hair?1-t*t:(.65+.35*Math.sin(2.4*t))*(1-.56*t**6))*(1+.17*Math.sin(phase-5*t))
+ const w=width*(hair?1-t*t:(.65+.35*Math.sin(2.4*t))*(1-.96*t**5))*(1+.17*Math.sin(phase-5*t))
  const dx=w*Math.sin(angle),dy=w*Math.cos(angle)
  edge.push([x-dx,y-dy]);rim.push([x+dx,y+dy])
  spine.push([x+dx*.23,y+dy*.23])
@@ -46,9 +46,9 @@ function train(baseX,baseY,length,width,colour,phase,wind,tilt,hair){
  shade.addColorStop(.76,'#312137');shade.addColorStop(1,colour)
  line([...edge,...rim.slice().reverse()],.8,'#22162ba8',shade)
  line([...edge,...spine.slice().reverse()],.42,colour,colour+'99')
- line(edge,hair?.53:.75,hair?'#ffe2b68a':'#ffdb97b0')
+ line(edge,hair?.39:.56,hair?'#ffe2b648':'#ffdb9760')
  line(spine,.68,'#190f2777')
- if(!hair)line(rim,.9,'#e1ab68')
+ if(!hair)line(rim,.64,'#e1ab6890')
 }
 function drapery(u,state){
  const [,hair,cape,length]=regalia[u.id]
@@ -61,8 +61,8 @@ function drapery(u,state){
  const root=mount?-5:-7
  if(cape&&!ship&&!(mount&&[5,6,7,13,20].includes(u.id))){
  const height=mount?58:51
- train(root,y-height,length,8.6,cape,phase,wind,.39-kick*.21,false)
- train(root,y-height+1,length*.86,5.2,cape,phase+.65,wind,.51-kick*.18,false)
+ train(root,y-height,length*.91,7.8,cape,phase,wind,.39-kick*.21,false)
+ train(root,y-height+1,length*.79,4.8,cape,phase+.65,wind,.51-kick*.18,false)
  }
  if(!hair)return
  const plume=u.id===0||u.id===9
@@ -81,7 +81,7 @@ function heroBody(u,id,size,pose=null){
  if(pose){drawSprite(u,id,pose.frame,size,0);return}
  const {lift,join,seed,ship}=state
  const n=Math.max(1,Math.round(size*Math.abs(c.getTransform().a)))
- const {cv}=sprite(id,'s',n)
+ const cv=litSurface(u,id,'s',n)
  const base=-size+size*soles.get('s'+id)
  const dy=lift*size/100
  if(join&&dy>0){
@@ -91,7 +91,7 @@ function heroBody(u,id,size,pose=null){
  c.drawImage(cv,0,split,n,n-split,-size/2,base+h,size,size-h)
  const overlap=Math.ceil(lift*n/100)
  c.drawImage(cv,0,0,n,split+overlap,-size/2,base-dy,size,h+overlap*size/n)
- }else c.drawImage(cv,-size/2,base-dy,size,size)
+ }else c.drawImage(cv,0,0,n,n,-size/2,base-dy,size,size)
  if(lessMotion.matches)return
  if(ship){
  for(let i=0;i<3;i++){

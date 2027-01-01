@@ -79,56 +79,42 @@ function sprite(id,phase,n){
  const g=cv.getContext('2d',{willReadFrequently:true})
  g.imageSmoothingQuality='high'
  tile(g,id,0,0,n,n,false,phase)
- const image=g.getImageData(0,0,n,n),out=image.data,src=out.slice()
- // Alpha-aware local contrast. Avoid pulling black from transparent texels.
- const step=n*4
- for(let y=1;y<n-1;y++){
- const light=1.095-y/n*.145
- for(let x=1;x<n-1;x++){
- const i=y*step+x*4,a=i+3
- if(src[a]<10)continue
- const edge=1-(src[a-step]+src[a-4])/510
- const weight=.16*Math.min(src[a-step],src[a+step],src[a-4],src[a+4])/255
- for(let j=i;j<i+3;j++){
- const detail=4*src[j]-src[j-4]-src[j+4]-src[j-step]-src[j+step]
- out[j]=src[j]*light+detail*weight+edge*(j===i+2?35:54)
- }
- }
- }
- g.putImageData(image,0,0)
- const mask=document.createElement('canvas')
- mask.width=mask.height=n
- const m=mask.getContext('2d')
- m.drawImage(cv,0,0);m.globalCompositeOperation='source-in';m.fillStyle='#110d25';m.fillRect(0,0,n,n)
- const result={cv,mask}
+ const result=bakeSurface(g,n)
  sprites.set(key,result)
  return result
 }
 function drawSprite(u,id,phase,size,offset){
  const transform=c.getTransform()
  const n=Math.max(1,Math.round(size*Math.abs(transform.a)))
- const {cv,mask}=sprite(id,phase,n)
+ const cv=litSurface(u,id,phase,n)
  const left=-Math.floor(n/2),base=Math.round(n*floorAt(phase,id))
  c.save()
  c.setTransform(Math.sign(transform.a),0,0,1,Math.round(transform.e),Math.round(transform.f))
- c.drawImage(cv,left,-n+base+Math.round(offset*transform.d))
+ c.drawImage(cv,0,0,n,n,left,-n+base+Math.round(offset*transform.d),n,n)
  c.restore()
 }
 function silhouette(u){
  const {size,id}=appearance(u)
  const phase=poseFrame(u)
- const {mask}=sprite(id,phase,Math.max(1,Math.round(size*canvas.width/1440*camera.zoom)))
+ const {mask,foot}=sprite(id,phase,Math.max(1,Math.round(size*canvas.width/1440*camera.zoom)))
+ const pose=u.h&&motionAt(u),face=u.face||1
+ const airborne=u.h&&stillPose(u).flying
+ const rise=(pose?Math.max(0,-pose.y):0)+(airborne?8:0)
+ const light=lights.find(l=>dist(l.p,u.pos)<l.reach),offset=light&&!lessMotion.matches?Math.max(-1,Math.min(1,(u.pos[0]-light.p[0])/127))*light.power:0
+ c.save();c.translate(u.pos[0]+(pose?pose.x*face:0),u.pos[1])
  c.save()
- c.translate(...u.pos)
- const pose=u.h&&motionAt(u)
- if(pose)c.translate(pose.x*(u.face||1),0)
- c.save()
- c.transform(u.face||1,0,-.43,-.26,0,0)
+ c.transform(face,0,-.43-.31*offset,-.37,0,0)
  c.globalAlpha=.37
- c.drawImage(mask,-size/2,-size+size*floorAt(phase,id),size,size)
+ const pad=size*3/58
+ c.drawImage(mask,-size/2-pad,-size+size*floorAt(phase,id)-pad,size+2*pad,size+2*pad)
  c.restore()
- c.scale(1,.32)
- glow(0,1,size*.49,'#0b081adc')
+ c.translate(foot*face*size*.69,1.2);c.scale(1,.32)
+ c.globalAlpha=Math.max(.36,1-rise*.038)
+ glow(0,0,size*.48,'#040817f2')
+ if(!airborne){
+ const base=size*(u.h?.145:.105)
+ for(const side of [-1,1])glow(side*base*.65,0,base*1.26,'#020414f0')
+ }
  c.restore()
 }
 function visible(u){

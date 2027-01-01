@@ -137,10 +137,14 @@ function ground(){
 }
 function pedestal(x,y,occupied){
  c.save();c.translate(x,y);c.scale(1,.57)
- const active=mode!==null&&!occupied
+ if(occupied){
+  glow(0,0,31,'#14163185')
+  c.restore();return
+ }
+ const active=mode!==null
  const alloy=stage===orbital
- const color=occupied?'#ffda7c':active?'#8affdc':alloy?'#88eaff':'#eddbab'
- c.globalAlpha=occupied||active?1:playing?.47:.85
+ const color=active?'#8affdc':alloy?'#88eaff':'#eddbab'
+ c.globalAlpha=active?1:playing?.33:.85
  if(active)glow(0,0,34,'#64ffbb88')
  if(alloy){
  oval(0,4,23,23,'#08142c')
@@ -159,9 +163,7 @@ function pedestal(x,y,occupied){
  line([[0,-23],[3,-19],[0,-15],[-3,-19]],.65,'#665335',color)
  }
  }
- if(!occupied){
  line([[-6,0],[6,0]],2.4,color);line([[0,-8],[0,8]],2.4,color)
- }
  c.restore()
 }
 function weather(){
