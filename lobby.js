@@ -42,7 +42,7 @@ function askLobby(title,body,accept){
  $('#cancel').focus()
 }
 function newCampaign(){
- if(profile.run)askLobby('새 전투 시작','진행 중인 전장의 저장 지점을 새 전투로 교체합니다.<br>덱, 영웅 도감과 최고 기록은 유지됩니다.',()=>startRun())
+ if(profile.run)askLobby('새 전투 시작','진행 중인 전장의 저장 지점을 새 전투로 교체합니다.<br>덱, 영웅 도감, 연계 숙련과 최고 기록은 유지됩니다.',()=>startRun())
  else startRun()
 }
 const progressText=n=>n?n+'웨이브 완료':'첫 웨이브 준비 중'
@@ -56,13 +56,14 @@ function showHome(){
  '<div class="mainChoice">'+badgeButton('launch','play',resume?'이어하기':'출전 준비','gold')+
  (resume?'<button id="another">새 전투</button>':'')+'</div>'+
  (resume?'<div class="saveLine">'+themes[activeRun?stage:s.stage][0]+'　·　'+progress+'　·　코어 '+(activeRun?hp:s.hp)+' / 20</div>':'')+
- '<div class="libraryLinks">'+badgeButton('codex','book','영웅 도감')+badgeButton('deckEdit','helmet','덱 편성')+badgeButton('mapSelect','map','전장 선택')+'</div></div>'+
+ '<div class="libraryLinks">'+badgeButton('codex','book','영웅 도감')+badgeButton('deckEdit','helmet','덱 편성')+badgeButton('links','bolt','차원 연계')+badgeButton('mapSelect','map','전장 선택')+'</div></div>'+
  '<div class="homeBand"><div><div class="bandLabel"><b>출전 덱</b> <small>영웅 '+R.deck_size+'명</small></div><div class="lineup"></div></div>'+
  '<div><div class="bandLabel"><b>새 전투 전장</b><small>최고 '+profile.best[map]+'웨이브</small></div><button id="fieldCard"><span>'+themes[map][0]+'　›</span></button></div></div>'+
  '<div class="saveNotice">'+(saveIssue||'준비 단계 자동 저장')+'</div>'
  byId('launch',()=>activeRun?leaveLobby():s?startRun(s):newCampaign())
  if(resume)byId('another',newCampaign)
  byId('records',records);byId('codex',()=>library(false))
+ byId('links',()=>linkGuide())
  byId('deckEdit',()=>library(true));byId('mapSelect',maps);byId('fieldCard',maps)
  buttonArt($('#fieldCard'),map,true)
  drawDeck($('#hall .lineup'),i=>{deckSlot=i;library(true)})

@@ -1,7 +1,7 @@
 // One local campaign per browser origin. Never serialize effects or enemies.
 const saveKey='twilight-fortress:v1'
 const starter=[20,0,3,1,10,5,8,19]
-const freshProfile=()=>({version:2,deck:[...starter],map:orbital,known:[],awakened:[],best:themes.map(()=>0),run:null})
+const freshProfile=()=>({version:2,deck:[...starter],map:orbital,mastery:links.map(()=>0),known:[],awakened:[],best:themes.map(()=>0),run:null})
 let profile=freshProfile(),activeRun=false,saveIssue='',blockedSave=false
 function decodeSave(raw){
  if(raw.length>64000)throw Error('size')
@@ -15,6 +15,8 @@ function decodeSave(raw){
  if(p?.version!==2||!unique(p.deck,20)||p.deck.length!==R.deck_size||!int(p.map,themes.length-1)||
  !unique(p.known,20)||!unique(p.awakened,20)||!p.awakened.every(i=>p.known.includes(i))||
  !Array.isArray(p.best)||p.best.length!==themes.length||!p.best.every(n=>int(n,15)))throw Error('profile')
+ if(!Object.hasOwn(p,'mastery'))p.mastery=links.map(()=>0)
+ if(!Array.isArray(p.mastery)||p.mastery.length!==links.length||!p.mastery.every(n=>int(n,12)))throw Error('mastery')
  const s=p.run
  if(s===null)return p
  if(!s||!int(s.stage,themes.length-1)||!int(s.goal,20)||!int(s.wave,15)||typeof s.expedition!=='boolean'||
@@ -59,7 +61,7 @@ function discover(u){
 }
 function startRun(s=null,initialStage=profile.map){
  activeRun=false
- endScene();over=playing=paused=manual=false
+ resetLinks();endScene();over=playing=paused=manual=false
  selected=mode=null;time=count=spawnAt=0
  fx.length=units.length=enemies.length=0
  $('#veil').hidden=true;$('#tip').hidden=false

@@ -87,7 +87,7 @@ $('#return').onclick=()=>{
 }
 function refresh(){
  if(!ready)return
- updateStatus();recipeHUD();skillHUD();checkpoint()
+ updateStatus();recipeHUD();skillHUD();linkHUD();checkpoint()
 }
 function missingSoldiers(id){
  return D.pairs[id].filter((i,k,a)=>available(0,i).length<=a.slice(0,k).filter(j=>j===i).length)
@@ -149,13 +149,14 @@ $('#go').onclick=()=>{
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
- checkpoint();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
- tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어을 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
+ checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
+ tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
-function finish(win){
+function finish(win,reward=''){
  over=true;$('#veil').hidden=false
  if(win)showLastFall()
  $('article').innerHTML='<strong>'+(win?'차원 방어 성공':'코어가 파괴되었습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
+ if(reward)$('article p').insertAdjacentHTML('afterend','<p>'+reward+'</p>')
  $('article button').onclick=()=>startRun(null,stage)
  $('article').insertAdjacentHTML('beforeend',' <button id="endHome">로비</button>')
  $('#endHome').onclick=()=>{activeRun=false;openLobby()}
@@ -207,12 +208,14 @@ function tick(dt){
  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].life<=0)enemies.splice(i,1)
  if(playing&&!count&&!enemies.length){
  playing=false
- for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet)fx.splice(i,1)
+ for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet||fx[i].link)fx.splice(i,1)
  for(const f of fx)if(f.finale)f.visualOnly=true
+ const reward=awardLinks()
  awardWave();gold+=R.wave_gold
  if(activeRun)profile.best[stage]=Math.max(profile.best[stage],wave)
  refresh()
- if(wave===maxWave())finish(true)
+ if(wave===maxWave())finish(true,reward)
+ else if(reward)tip(reward+(sealWaves.includes(wave)?'　·　초월 인장 +1':'　·　방어 성공 +50 G'))
  else if(sealWaves.includes(wave))tip('✦ 초월 인장 획득 · 영웅을 선택하고 상단 초월 버튼을 누르세요.')
  else tip('웨이브 방어 성공  +50 G  ·  다음 전투를 준비하세요.')
  }
@@ -252,7 +255,7 @@ function figureInfo(u){
 }
 function draw(){
  if(!ready)return
- skillFill()
+ skillFill();linkClock()
  startScene()
  const finale=fx.findLast(f=>f.finale&&time>=f.start)
  const phase=finale?(time-finale.start)/finale.dur:0
@@ -281,6 +284,7 @@ function draw(){
  }
  const ritual=fx.find(f=>f.ritual&&!f.compact&&!f.cancelled&&units.includes(f.unit)&&!playing&&dist(f.pos,f.unit.pos)<1)
  const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(u=>u!==ritual?.unit&&visible(u)).sort((a,b)=>a.pos[1]-b.pos[1])
+ for(const f of fx)if(f.link)linkField(f)
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
@@ -290,6 +294,7 @@ function draw(){
  const scene=bodies.length?[...actors,...bodies].sort((a,b)=>a.pos[1]-b.pos[1]):actors
  for(const u of scene)u.fall?drawFall(u):figure(u)
  for(let f of fx){
+ if(f.link)continue
  if(f.ritual){
  if(f.compact&&!f.cancelled&&units.includes(f.unit))localRitual(f,clamp01((time-f.start)/f.dur))
  continue
@@ -312,6 +317,7 @@ function draw(){
  for(const render of volumes)render(true)
  for(const u of actors)figureInfo(u)
  combatText()
+ for(const f of fx)if(f.link)drawLink(f)
  for(const u of actors)if(u.path)warning(u,appearance(u).size)
  if(ritual)showcaseRitual(ritual,clamp01((time-ritual.start)/ritual.dur))
  $('#tip').hidden=!!ritual

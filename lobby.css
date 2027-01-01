@@ -76,3 +76,33 @@ article .lineup{width:78cqw}
 #mapGrid button:first-child span{font-size:1.65cqw}
 #mapGrid button:first-child small{font-size:1.12cqw}
 .homeBand .lineup button:after{content:'';position:absolute;left:27%;bottom:0;width:46%;height:2px;background:#72d9ff;box-shadow:0 -.1cqw .6cqw #52caff}
+
+/* Relic guide and the live group indicator */
+#linkStatus{position:absolute;right:1.1cqw;bottom:21.2%;border:1px solid var(--link);padding:.26cqw .94cqw .26cqw .4cqw;background:linear-gradient(110deg,#13243cf5,#060f22e8);display:flex;align-items:center;text-align:left;gap:.66cqw;color:#fff;font-size:1.09cqw}
+#linkStatus canvas{width:3.2cqw}
+#linkStatus small,.linkList small{display:block;color:var(--link);margin-top:.14cqw;font-size:.9cqw}
+#fieldGuide{width:81cqw}
+.linkGuide{display:grid;grid-template-columns:36% 1fr;gap:1.4cqw;height:43cqw;text-align:left}
+.linkList{display:grid;grid-template-rows:repeat(7,1fr);gap:.44cqw}
+#lobby .linkList button,.linkList button{display:flex;align-items:center;text-align:left;padding:.35cqw 1cqw;gap:1cqw;font-size:1.25cqw;background:linear-gradient(100deg,#183353,#0a1425);border:1px solid #416783;color:#ecf5ff}
+.linkList canvas{width:4.4cqw}
+.linkList em{margin-left:auto;color:var(--link);font-size:1cqw;font-style:normal}
+#lobby .linkList .current,.linkList button.current,.members .member,#lobby .members .member{border-color:var(--link);background:linear-gradient(125deg,color-mix(in srgb,var(--link) 32%,#081324),#0a182c);box-shadow:inset .22cqw 0 var(--link)}
+.linkDetails{background:radial-gradient(ellipse at 24% 22%,color-mix(in srgb,var(--link) 20%,#071333),#09172b 55%);border:1px solid #46719b;border-radius:.7cqw;display:grid;grid-template-columns:48% 1fr;grid-template-rows:16cqw 7cqw 10.6cqw 4cqw;gap:.66cqw;padding:1.5cqw;color:#e2f6ff}
+.linkDetails b,.linkReadout h3,.linkDetails section span{color:var(--link)}
+.relicView{width:16cqw;height:16cqw;justify-self:center;position:relative;display:grid;place-items:center;background:repeating-radial-gradient(circle,transparent 0 2.44cqw,#a4deff50 2.48cqw,transparent 2.56cqw)}
+.relicView canvas{width:13.7cqw;filter:drop-shadow(0 .4cqw .6cqw #030b18)}
+.linkReadout{align-self:center}
+.linkReadout h3{font-size:2.42cqw;letter-spacing:-.05em;margin:.35cqw 0 .7cqw}
+.linkReadout small{line-height:1.6;color:#bed2e6}
+.linkMeter{background:#243854;height:.41cqw;margin:.7cqw 0}
+.linkMeter i{display:block;height:100%;background:var(--link)}
+.linkInfo,.members,.linkDetails section{grid-column:1/-1}
+.linkInfo{border-block:1px solid #385475;text-align:center;padding:.68cqw;font-size:1.18cqw}
+.linkInfo p{font-size:1cqw;margin:.34cqw 0 0;line-height:1.55}
+.members{display:grid;grid-template-columns:repeat(3,1fr);gap:.68cqw}
+#lobby .members button,.members button{padding:.3cqw;color:#eff8ff;font-size:1.06cqw}
+.members canvas{width:7.65cqw;margin:auto auto .2cqw}
+.linkDetails section{justify-content:space-between;font-weight:700}
+#lobby #links{border-color:#77e5ff;color:#9ff6ff}
+.libraryLinks{white-space:nowrap}

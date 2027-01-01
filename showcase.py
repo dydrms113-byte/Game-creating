@@ -11,9 +11,11 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
     t.set_content(Path('index.html').read_text())
     t.wait_for_function('ready')
     t.evaluate('startRun()')
-    t.evaluate("""()=>{
+    linked='--links' in sys.argv
+    frames=504 if linked else 288
+    t.evaluate("""frames=>{
     paused=true
-    const mixer=new OfflineAudioContext(2,44100*12,44100)
+    const mixer=new OfflineAudioContext(2,44100*frames/24,44100)
     window.mixer=mixer;window.stampTime=0
     audio={get currentTime(){return window.stampTime},destination:mixer.destination,
       createBuffer:(...a)=>mixer.createBuffer(...a),createBufferSource:()=>mixer.createBufferSource(),
@@ -39,7 +41,7 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
       if(i%96===40){paused=false;ultimate(selected);paused=true}
       tick(1/48);tick(1/48);draw()
     }
-    }""")
+    }""", frames)
     motion='--motion' in sys.argv
     if motion:
         t.evaluate("""()=>{
@@ -142,15 +144,47 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
             draw()
           }
         }""")
+    if linked:
+        t.evaluate("""()=>{
+          window.requestAnimationFrame=()=>{}
+          window.renderFrame=i=>{
+            window.stampTime=i/24
+            const frame=i%72,section=Math.floor(i/72)
+            const group=[1,0,2,3,4,5,6][section],g=links[group]
+            if(frame===0){
+              muted=true;paused=playing=false
+              units.length=fx.length=enemies.length=0
+              time=serial=0;seals=1;gold=350;wave=9;goal=g.ids[0]
+              chooseStage([orbital,6,9,1,4,7,10][section])
+              const squad=g.ids.map((id,j)=>create(2,id,D.slots[[20,17,21][j]]))
+              empower(squad[0]);selected=null
+              squad[0].next=.9;squad[0].shots=2
+              zoomTo(1,[700,350]);pan(700,350)
+              $('#go').click();count=6
+              for(let j=0;j<6;j++){
+                spawn()
+                const e=enemies.at(-1)
+                e.path=paths[0]
+                e.left=e.path.total-e.path.d[5]+(j===5?42:95+j*46)
+                pathPosition(e)
+              }
+              muted=false;refresh()
+              tip(g.name+'　·　'+g.ids.map(id=>D.heroes[id].name).join(' + '))
+            }
+            tick(1/48);tick(1/48);draw()
+            if(frame===65&&!linkState[group].used)throw Error('missed link '+group)
+          }
+        }""")
     video='--video' in sys.argv
     if video:
         enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',tmp+'/scene.mp4'],stdin=subprocess.PIPE)
-    for i in range(288):
+    for i in range(frames):
         t.evaluate('i=>renderFrame(i)',i)
         if motion and i in [18,83,183,265]:t.screenshot(path=['sweep.png','coil.png','collapse.png','fallen.png'][i//72])
         if patrol and i in [36,128,235]:t.screenshot(path=['idle.png','march.png','frost.png'][i//96])
         if promotion and i in [12,29,52,148,265]:t.screenshot(path=['hud.png','converge.png','fusion.png','awakening.png','defense.png'][[12,29,52,148,265].index(i)])
-        if not promotion and not patrol and not motion and i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
+        if linked and i%72==37 and i<216:t.screenshot(path=['thunder.png','fleet.png','nether.png'][i//72])
+        if not linked and not promotion and not patrol and not motion and i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
         if video: enc.stdin.write(t.screenshot(type='jpeg',quality=96))
     if video:
         enc.stdin.close()
@@ -164,6 +198,6 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
           for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
           return btoa(s)
         }""")
-        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','promotion.mp4' if promotion else 'patrol.mp4' if patrol else 'motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','links.mp4' if linked else 'promotion.mp4' if promotion else 'patrol.mp4' if patrol else 'motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
     assert not errors,errors
     b.close()

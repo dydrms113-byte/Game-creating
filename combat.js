@@ -50,6 +50,7 @@ function attack(u,e){
  const power=special?(u.ascended?3.4:u.h?2.6:1.85):1
  const name=special?(u.h?u.h.skill:eliteArts[u.id]):''
  projectile(u,e,kind,u.damage*power,delay,flight,{radius,special:name,caster:u})
+ if(special&&u.ascended)launchLink(u,e)
  if(special)followThrough(u,e,delay,flight)
  if(kind==='shell'&&u.h)flare(8,[u.pos[0]+u.face*(u.ascended?61:42),u.pos[1]-32],u.ascended?87:53,.18,u.face,delay)
  if(u.ascended)extraShots(u,e,special,delay,flight)
@@ -152,6 +153,7 @@ function updatePet(f,dt){
 function combatStep(dt){
  for(const f of [...fx]){
  if(f.start>time)continue
+ if(f.link)stepLink(f)
  if(f.ritual&&!f.cancelled)ritualStep(f)
  if(f.fall&&!f.landed&&time-f.start>=f.dur*.52)fallSound(f)
  if(f.finale&&!f.landed&&time-f.start>=f.dur*.44)triggerFinale(f)

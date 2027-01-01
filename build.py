@@ -15,7 +15,7 @@ html = html.replace('/*ART*/', json.dumps(assets))
 scripts = (
     "hud", "ritual", "atlas", "idle", "gait", "motion", "defeat", "sound",
     "depth", "siege", "arsenal", "transcend", "terrain", "effects", "render",
-    "combat", "gallery", "saves", "lobby", "game",
+    "combat", "gallery", "links", "saves", "lobby", "game",
 )
 html = html.replace('/*GAME*/', "\n".join(Path(name + ".js").read_text() for name in scripts))
 Path('index.html').write_text(html)

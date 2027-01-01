@@ -31,7 +31,7 @@ for(let [name,src] of Object.entries(ART)){
 }
 const loaded=Promise.all(Object.entries(sheets).map(async ([name,img])=>{
  await img.decode()
- if(name.startsWith('ascend')||name==='walk')sheets[name]=prepareAtlas(img,name.startsWith('ascend'))
+ if(name.startsWith('ascend')||name==='walk'||name==='relics')sheets[name]=prepareAtlas(img,name.startsWith('ascend'))
 }))
 let stage=orbital,ready=false
 function tile(g,id,x,y,w,h,map=false,pose='s'){
