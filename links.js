@@ -64,7 +64,7 @@ function stepLink(f){
   hit(e,d,g.color,g.type,f.sources[0])
  }
  flare(elements[g.type],f.pos,f.full?163:121,.46)
- playHit(g.type,f.pos[0],.46,true)
+ playHit('big_'+linkSounds[f.i],f.pos[0],f.full?.64:.5,true)
  if(f.i===4)refresh()
 }
 function awardLinks(){

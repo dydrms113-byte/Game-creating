@@ -1,19 +1,21 @@
 """Capture a reproducible skill showcase, with game sound rendered on the sim clock."""
 import base64, subprocess, tempfile, sys
-from pathlib import Path
+from lobby_test import Build, ThreadingHTTPServer, Thread
 from playwright.sync_api import sync_playwright
 
-with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
+with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
+    Thread(target=server.serve_forever,daemon=True).start()
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     t=b.new_page(viewport={'width':1440,'height':810})
     errors=[]
     t.on("pageerror",lambda e:errors.append(str(e)))
-    t.set_content(Path('index.html').read_text())
-    t.wait_for_function('ready')
+    t.goto('http://127.0.0.1:%s/'%server.server_port,timeout=90000)
+    t.wait_for_function('ready',timeout=90000)
     t.evaluate('startRun()')
     linked='--links' in sys.argv
     frames=504 if linked else 288
     t.evaluate("""frames=>{
+    window.requestAnimationFrame=()=>{}
     paused=true
     const mixer=new OfflineAudioContext(2,44100*frames/24,44100)
     window.mixer=mixer;window.stampTime=0
@@ -201,3 +203,4 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','links.mp4' if linked else 'promotion.mp4' if promotion else 'patrol.mp4' if patrol else 'motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
     assert not errors,errors
     b.close()
+    server.shutdown()

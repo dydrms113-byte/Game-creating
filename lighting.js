@@ -76,8 +76,8 @@ function illuminate(){
 }
 // Composite on the sprite alpha only, so the light wraps the lit side
 // without leaving a glowing rectangular card behind the unit.
-function litSurface(u,id,phase,n){
- const {cv}=sprite(id,phase,n)
+function litSurface(u,id,phase,n,surface){
+ const cv=surface||sprite(id,phase,n).cv
  const [x,y]=u.pos
  let strength=0,dir=0,colour
  for(const {p,col,power,reach} of lights){

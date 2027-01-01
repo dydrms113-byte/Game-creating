@@ -25,6 +25,7 @@ function updateTools(){
  $('#zoom').innerHTML=glyph('zoom')+camera.zoom+'×'
  $('#sound').innerHTML=glyph(muted?'mute':'sound')
  $('#sound').title=muted?'소리 켜기':'소리 끄기'
+ $('#sound').setAttribute('aria-label',$('#sound').title)
  $('#sound').setAttribute('aria-pressed',String(!muted))
  $('#pause').innerHTML=glyph(paused?'play':'pause')
  $('#pause').title=paused?'전투 재개':'일시 정지'

@@ -78,20 +78,10 @@ function heroBody(u,id,size,pose=null){
  c.save();c.scale(size/100,size/100)
  drapery(u,state)
  c.restore()
- if(pose){drawSprite(u,id,pose.frame,size,0);return}
- const {lift,join,seed,ship}=state
- const n=Math.max(1,Math.round(size*Math.abs(c.getTransform().a)))
- const cv=litSurface(u,id,'s',n)
- const base=-size+size*soles.get('s'+id)
+ riggedPose(u,id,size,state,pose)
+ if(pose)return
+ const {lift,seed,ship}=state
  const dy=lift*size/100
- if(join&&dy>0){
- // Feet remain planted. Overlap at the belt covers the shoulder rise.
- const split=Math.round(n*(-join*size/100-base)/size)
- const h=split*size/n
- c.drawImage(cv,0,split,n,n-split,-size/2,base+h,size,size-h)
- const overlap=Math.ceil(lift*n/100)
- c.drawImage(cv,0,0,n,split+overlap,-size/2,base-dy,size,h+overlap*size/n)
- }else c.drawImage(cv,0,0,n,n,-size/2,base-dy,size,size)
  if(lessMotion.matches)return
  if(ship){
  for(let i=0;i<3;i++){

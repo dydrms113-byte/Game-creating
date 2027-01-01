@@ -13,9 +13,11 @@ html = Path('screen.html').read_text().replace('/*HUD*/', Path('hud.css').read_t
 html = html.replace('/*DATA*/', Path('game-data.json').read_text())
 html = html.replace('/*ART*/', json.dumps(assets))
 scripts = (
-    "hud", "ritual", "atlas", "idle", "gait", "motion", "defeat", "sound",
+    "hud", "ritual", "atlas", "idle", "gait", "motion", "rig", "defeat", "sound",
     "depth", "siege", "arsenal", "transcend", "terrain", "effects", "lighting", "surge", "render",
     "combat", "gallery", "links", "saves", "lobby", "game",
 )
 html = html.replace('/*GAME*/', "\n".join(Path(name + ".js").read_text() for name in scripts))
+html = html.replace('/*CUES*/{}', Path('art/cues.json').read_text())
+html = html.replace('/*FOLEY*/', base64.b64encode(Path('art/foley.mp3').read_bytes()).decode())
 Path('index.html').write_text(html)

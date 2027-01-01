@@ -73,8 +73,7 @@ function triggerFinale(f){
  hit(e,d,f.color,f.kind,f.origin)
  if(n++<10)flare(elements[f.kind],center(e),48,.27,f.face,.019*n)
  }
- playHit(f.kind,f.pos[0],.53,true)
- playHit('quake',f.pos[0],.52,true)
+ playHit('big_'+heavySounds[f.id],f.pos[0],.64,true)
 }
 function flare(art,pos,width,dur,face=1,delay=0){
  fx.push({flare:true,art,pos:[...pos],width,dur,face,start:time+delay})

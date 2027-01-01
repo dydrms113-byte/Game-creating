@@ -75,3 +75,9 @@ nav .ready{box-shadow:0 0 .8cqw #49dbff66,inset 0 1px #94efff}
 #skill:after{content:'';position:absolute;bottom:0;left:0;height:.19cqw;width:var(--charge);background:#83edcf}
 #tip{font-size:1cqw;background:linear-gradient(90deg,#071825dd,#112032ed,#071825dd);border-color:#6ed7ffaa}
 #veil article{border-color:#62caff;box-shadow:0 1cqw 4cqw #020814ac,inset 0 0 0 .25cqw #081323,inset 0 0 0 .33cqw #356799}
+#soundTools{position:relative}
+#soundTools label{display:none;position:absolute;right:0;top:100%;padding:1cqw;width:13cqw;z-index:2;
+ color:var(--accent);font-weight:bold;background:#0c2038f7;box-shadow:0 .35cqw .8cqw #02071388;border:1px solid #47829b;border-radius:.5cqw}
+#soundTools:hover label,#soundTools:focus-within label{display:block}
+#soundTools output{float:right;color:white}
+#volume{display:block;width:100%;accent-color:#6cefff;margin:.6cqw 0 0}

@@ -63,12 +63,6 @@ let manual=false
 let gold=R.initial_gold,hp=R.gate_hp,wave=0,stock=0,goal=20,mode=null,selected=null
 let time=0,playing=false,paused=false,over=false,speed=1,count=0,spawnAt=0,serial=0,audio,muted=true
 const colors=['#64dbf9','#ffc257','#ff7075','#b2a4ff','#9aeaff','#ff9842','#fff7bc','#52ffb2']
-function tone(freq,duration=.11,end=80){
- if(muted)return
- let osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
- osc.connect(gain).connect(audio.destination);osc.frequency.value=freq;osc.frequency.exponentialRampToValueAtTime(end,t+duration)
- gain.gain.value=.045;gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.start();osc.stop(t+duration)
-}
 function tip(msg){$('#tip').textContent=msg}
 function available(t,id){return units.filter(u=>u.t===t&&u.id===id)}
 function ingredients(t,id){
@@ -130,19 +124,18 @@ canvas.onclick=e=>{
  }
  manual=false;merge(1,id,pos);return
  }
- create(0,mode,pos);stock--;tone(370,.09,620);burst(pos,colors[mode],27)
+ create(0,mode,pos);stock--;playHit('place',pos[0],.16,true);burst(pos,colors[mode],27)
  if(!stock)mode=null
  tip('하단 조합표에서 합성할 고급 병사를 누르세요.')
  }else if(pos&&selected){selected.pos=pos;selected=null;tip('이동 완료')}
  else{selected=null;mode=null;tip('병사를 모집한 뒤 원하는 병종과 배치할 자리를 선택하세요.')}
  refresh()
 }
-$('#hire').onclick=()=>{if(gold<R.recruit_price)return;gold-=R.recruit_price;stock+=R.recruit_count;tone(600,.16,950);refresh();tip('빠른 합성은 가운데 고급 병사와 빈자리를 차례로 누르세요. 일반 병사는 왼쪽에서 선택하세요.')}
+$('#hire').onclick=()=>{if(gold<R.recruit_price)return;gold-=R.recruit_price;stock+=R.recruit_count;playHit('hire',camera.x,.14,true);refresh();tip('빠른 합성은 가운데 고급 병사와 빈자리를 차례로 누르세요. 일반 병사는 왼쪽에서 선택하세요.')}
 $('#ascend').onclick=()=>gallery(4)
 $('#book').onclick=()=>quickDeck()
 $('#region').onclick=()=>gallery(3)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(inLobby()){escapeLobby();return}if($('#veil').hidden)skipCeremony();else closeBook()}})
-$('#sound').onclick=()=>{audio??=new AudioContext();audio.resume();muted=!muted;if(output)output.gain.value=muted?0:1;updateTools();tone(500)}
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;refresh()}
 $('#go').onclick=()=>{
@@ -307,7 +300,7 @@ function draw(){
  const scene=bodies.length?[...actors,...bodies].sort((a,b)=>a.pos[1]-b.pos[1]):actors
  for(const u of scene)u.fall?drawFall(u):figure(u)
  for(let f of fx){
- if(f.link)continue
+ if(f.link||f.foley)continue
  if(f.ritual){
  if(f.compact&&!f.cancelled&&units.includes(f.unit))localRitual(f,clamp01((time-f.start)/f.dur))
  continue
@@ -355,7 +348,8 @@ function icon(id){
  }
  return icons.get(id)
 }
-loaded.then(()=>{
+Promise.all([loaded,audioReady]).then(()=>{
+ initSound()
  setupCamera();measurePoses();ready=true;buildHUD();paintBoard();refresh();loadProfile();openLobby();requestAnimationFrame(frame)
  if(seasonal!==undefined)tip('★ '+themes[seasonal][0]+' 진행 중 · 왼쪽 위 전장 메뉴에서 참여하세요.')
 })

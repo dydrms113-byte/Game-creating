@@ -1,71 +1,123 @@
-// Short, cached effects. Each layer is [onset, tail, level, start Hz, end Hz,
-// noise fraction, attack]. Noise follows a moving band-pass filter.
-const voices={
- sync:[[0,.43,.46,220,1220,.04,.19],[.09,.42,.48,440,1900,.16,.22],[.31,.32,.59,180,61,.09]],
- gather:[[0,.76,.48,123,496,.09,.49],[0,.81,.8,340,4550,1,.53]],
- awakening:[[0,.88,.92,54,212,.22,.56],[.08,.86,.67,211,1900,1,.55],[.22,.71,.36,1220,2740,.35,.5]],
- reveal:[[0,.59,.62,194,62,.19],[0,.55,.75,4100,1030,1],[.034,.98,.27,1030,1010,0],[.064,1.12,.23,2110,2080,0],[.094,.77,.12,3170,3110,0]],
- stomp:[[0,.23,.8,109,42,.14],[.002,.11,.55,1280,192,1],[.027,.17,.31,2430,630,1]],
- fall:[[0,.12,.58,940,96,1],[.004,.23,.74,156,52,.28],[.035,.2,.53,3300,630,1]],
- shell:[[0,.09,.8,4600,550,1],[.005,.32,.96,164,40,.2],[.02,.63,.75,720,85,1],[.095,.2,.28,2150,260,1]],
- cut:[[0,.058,.82,5600,1300,1],[.004,.13,.51,270,78,.24],[.006,.31,.26,1960,1840,0],[.011,.19,.19,3017,2810,0]],
- arrow:[[0,.046,.76,5300,730,1],[.006,.11,.6,433,137,.27],[.027,.09,.47,1330,460,1]],
- bolt:[[0,.14,.77,6500,120,1],[.022,.13,.52,1360,62,.12],[.054,.18,.63,4570,89,1],[.04,.39,.49,160,42,.43]],
- light:[[0,.19,.73,2900,370,1],[.004,.28,.5,310,66,0],[.02,.53,.24,1550,1480,0],[.028,.43,.17,2407,2150,0]],
- wave:[[0,.3,.68,160,49,.37],[.012,.77,.96,450,2730,1,.074],[.13,.85,.83,1860,260,1,.089]],
- soul:[[0,.33,.77,187,38,.32],[.025,.59,.62,668,94,1],[.064,.61,.34,244,74,.24],[.09,.39,.56,3160,450,1]],
- wind:[[0,.41,.97,2300,240,1,.026],[.012,.22,.42,181,68,.45]],
- orb:[[0,.26,.65,620,75,.12],[.01,.31,.84,3650,240,1],[.035,.45,.3,245,79,.23]],
- swing:[[0,.18,.85,620,4020,1,.062],[.025,.17,.47,520,140,1,.04]],
- string:[[0,.054,.63,1680,280,1],[.009,.12,.49,470,142,0],[.004,.12,.8,5590,870,1]],
- charge:[[0,.39,.71,110,440,.45,.22],[.01,.44,.95,350,4920,1,.28]],
- quake:[[0,.13,.65,3700,133,1],[0,.79,.95,104,33,.14],[.02,1.08,.89,380,69,1],[.13,.64,.61,1030,120,1],[.22,.75,.37,87,40,.19]]
-}
-const soundBank=new Map(),limits=new Map()
-let variation=0, output
-function sampleVoice(name){
- if(soundBank.has(name))return soundBank.get(name)
- const hz=24000,layers=voices[name]
- const n=Math.ceil(hz*(Math.max(...layers.map(([s,d])=>s+d))+.15))
- const sample=audio.createBuffer(1,n,hz),a=sample.getChannelData(0)
- let random=17
- for(const [s,d,level,lo,hi,noise,rise=.001] of layers){
- let phase=0,low=0,band=0
- for(let i=0;i<d*hz;i++){
- const t=i/hz,k=t/d,f=lo*(hi/lo)**k
- phase+=tau*f/hz
- random=random*16807%2147483647
- const g=Math.min(.86,tau*f/hz)
- low+=g*band;band+=g*(random/1073741824-1-low-.64*band)
- const env=Math.min(1,t/rise)*Math.exp(-4*Math.max(0,t-rise)/d)*(1-k*k)
- a[Math.round(s*hz)+i]+=level*env*((1-noise)*Math.sin(phase)+noise*band/Math.sqrt(g))
- }
- }
- for(let i=0;i<n;i++)a[i]=Math.tanh(a[i]+(a[i-1949]||0)*.17+(a[i-3137]||0)*.09)
- soundBank.set(name,sample)
+// One local stereo bank. Offsets are PCM frames, not compressed byte ranges.
+const voices=/*CUES*/{}
+const soundBank=new Map(),limits=new Map(),takes=new Map()
+let bank,output,background,headroom,variation=0,volume=.82
+const audioReady=(async()=>{
+ try{
+  const encoded=atob('/*FOLEY*/')
+  const bytes=new Uint8Array(encoded.length)
+  for(let i=0;i<bytes.length;i++)bytes[i]=encoded.charCodeAt(i)
+  bank=await new OfflineAudioContext(2,1,44100).decodeAudioData(bytes.buffer)
+ }catch(error){console.warn('효과음 로딩 실패',error)}
+})()
+function sampleVoice(name,take){
+ const key=name+take
+ if(soundBank.has(key))return soundBank.get(key)
+ const [start,n]=voices[name][take]
+ const sample=audio.createBuffer(2,n,44100)
+ for(let ch=0;ch<2;ch++)sample.copyToChannel(bank.getChannelData(ch).subarray(start,start+n),ch)
+ soundBank.set(key,sample)
  return sample
 }
 function soundBus(){
- if(output)return output
+ if(output)return
  const compressor=audio.createDynamicsCompressor()
- compressor.threshold.value=-12;compressor.ratio.value=6;compressor.knee.value=9
+ compressor.threshold.value=-13;compressor.ratio.value=7;compressor.knee.value=8
+ compressor.attack.value=.003;compressor.release.value=.155
  output=audio.createGain()
- output.connect(compressor).connect(audio.destination)
- return output
+ output.gain.value=muted?0:volume
+ background=audio.createGain()
+ background.connect(compressor)
+ headroom=audio.createGain()
+ compressor.connect(headroom).connect(output).connect(audio.destination)
+ return compressor
+}
+let foreground
+const heavySounds=['surf','bolt','cut','cut','prism','prism','vortex','boom','prism','cut','bolt','guard','boom','hammer','raise','cut','vortex','prism','surf','vortex','raise']
+const linkSounds=['surf','bolt','raise','cut','guard','boom','vortex']
+const launches={cut:'swing',arrow:'string',shell:'cannon',arc:'coil',bolt:'coil',wave:'wind',wind:'swing',light:'whip',soul:'orb',orb:'orb'}
+function releaseVoice(u,kind){
+ if(u.h&&[2,3,9,15].includes(u.id))return 'whip'
+ return launches[kind]
+}
+function impactVoice(f){
+ const id=f.ult??f.caster?.h?.id
+ return id===13?'hammer':id===11?'guard':f.kind
 }
 function playHit(name,x,level,priority=false){
- if(muted||!audio)return
- if(name==='arc')name='bolt'
- const t=audio.currentTime
- if(!priority){
- if(t<(limits.get(name)||0)||t<(limits.get('*')||0))return
- limits.set(name,t+.085);limits.set('*',t+.029)
+ if(muted||!audio||!bank||!voices[name])return
+ const t=audio.currentTime,large=name.startsWith('big_')
+ if(!output)foreground=soundBus()
+ // Rate-limit only the same material. Different attacks on the same tick
+ // still sound together, with less gain per voice as the scene fills up.
+ if(!priority&&t<(limits.get(name)||0))return
+ if(!priority)limits.set(name,t+(name==='fall'?.105:.068))
+ let simultaneous=0
+ for(const until of limits.values())if(until>t)simultaneous++
+ if(large){
+  const duck=background.gain
+  duck.cancelScheduledValues(t)
+  duck.setTargetAtTime(.35,t,.012)
+  duck.setTargetAtTime(1,t+.31,.115)
  }
+ const take=(takes.get(name)||0)%voices[name].length
+ takes.set(name,take+1)
  const source=audio.createBufferSource(),amp=audio.createGain(),pan=audio.createStereoPanner()
- source.buffer=sampleVoice(name)
- source.playbackRate.value=(priority?.84:1)+Math.sin(++variation*2.4)*.065
- amp.gain.value=level
- pan.pan.value=Math.max(-.76,Math.min(.76,(x-camera.x)*camera.zoom/820))
- source.connect(amp).connect(pan).connect(soundBus())
+ source.buffer=sampleVoice(name,take)
+ source.playbackRate.value=1+Math.sin(++variation*2.4)*(priority?.018:.044)
+ const side=(x-camera.x)*camera.zoom/720
+ const distance=1/(1+Math.max(0,Math.abs(side)-.65)*.83)
+ // Keep room for short transients when several attackers share a target.
+ // A lone hero retains the full level regardless of decorative units.
+ let attackers=0
+ for(const u of units)if(u.next>time||u.wind===time)attackers++
+ const extra=Math.min(4,Math.max(0,attackers-1))
+ // Apply density compensation after the compressor as well, otherwise
+ // its make-up gain can lift the entire tail of a multi-hero barrage.
+ if(extra){
+  headroom.gain.cancelScheduledValues(t)
+  headroom.gain.setTargetAtTime(1/(1+.27*Math.min(3,extra)),t,.032)
+  headroom.gain.setTargetAtTime(1,t+.41,.21)
+ }
+ const balance=priority?1:1/Math.sqrt(1+.68*extra)
+ amp.gain.value=level*distance*balance*(priority?1.36:1.55/Math.sqrt(1+.23*(simultaneous-1)))
+ pan.pan.value=Math.max(-.69,Math.min(.69,side*.68))
+ source.connect(amp).connect(pan).connect(priority?foreground:background)
  source.start(t)
+ return take
+}
+function setSound(on){
+ if(!bank)return tip('효과음을 불러오지 못했습니다.')
+ audio??=new AudioContext()
+ audio.resume()
+ muted=!on
+ if(output)output.gain.value=on?volume:0
+ updateTools()
+}
+function initSound(){
+ const knob=$('#volume')
+ try{
+  const saved=Number(localStorage.getItem('riftwatch-volume'))
+  if(saved>0&&saved<=1)volume=saved
+ }catch{}
+ function sync(){
+  knob.value=Math.round(volume*100)
+  $('#volumeValue').textContent=knob.value+'%'
+ }
+ sync()
+ $('#sound').onclick=()=>{
+  setSound(muted)
+  playHit('switch',camera.x,.13,true)
+ }
+ knob.oninput=()=>{
+  if(Number(knob.value)>0){
+   volume=knob.value/100
+   if(muted)setSound(true)
+   if(output)output.gain.value=volume
+   try{localStorage.setItem('riftwatch-volume',volume)}catch{}
+  }else setSound(false)
+  $('#volumeValue').textContent=knob.value+'%'
+ }
+ knob.onchange=()=>playHit('switch',camera.x,.13,true)
+ $('#sound').addEventListener('click',sync)
 }

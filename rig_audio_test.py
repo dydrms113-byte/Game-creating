@@ -1,0 +1,80 @@
+"""Exercise the embedded rig, actual audio bank and browser controls."""
+from lobby_test import Build, Thread, ThreadingHTTPServer, sync_playwright
+
+with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as p:
+    Thread(target=server.serve_forever,daemon=True).start()
+    b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    page=b.new_page(viewport={'width':1440,'height':810})
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto('http://127.0.0.1:%s/'%server.server_port,timeout=90000)
+    page.wait_for_function('ready',timeout=90000)
+    page.evaluate('startRun();window.requestAnimationFrame=()=>{}')
+    print(page.evaluate("""()=>{
+      const phases=['s','charge','strike','recover']
+      let frames=0
+      for(let id=0;id<21;id++)for(const ascended of [false,true]){
+        units.length=0
+        const u=create(2,id,[700,350])
+        u.ascended=ascended;u.face=1
+        const tex=appearance(u).id
+        time=0;u.wind=0;u.fire=.19
+        startMotion(u,true)
+        for(const frame of phases){
+          time=({s:1,charge:.13,strike:.19+u.action.duration*.21,recover:.19+u.action.duration*.78})[frame]
+          const pose=motionAt(u)
+          if((pose?.frame||'s')!==frame)throw Error('phase')
+          const rig=bindRig(tex,frame), state=stillPose(u)
+          const bones=solveRig(rig,u,state,pose)
+          if(bones.length!==15 || bones.some(b=>!Number.isFinite(b.x+b.y+b.angle)))throw Error('invalid joint '+tex)
+          if(frame==='charge'&&Math.abs(bones[5].angle-bones[3].angle)<.01)throw Error('wrist')
+          if(!state.flying&&!rig.seat)for(const j of [11,14]){
+            if(dist([bones[j].x,bones[j].y],rig.points[j])>.01)throw Error('sliding foot')
+          }
+          c.save()
+          riggedPose(u,tex,100,state,pose)
+          c.restore()
+          if(uv.some(v=>!Number.isFinite(v)||Math.abs(v)>23))throw Error('unstable rig '+tex+' '+frame)
+          frames++
+        }
+      }
+      return frames+' poses OK'
+    }"""),flush=True)
+    page.click('#sound')
+    page.wait_for_function("audio.state==='running'")
+    print(page.evaluate("""()=>{
+      if(muted||!bank||bank.numberOfChannels!==2)throw Error('bank')
+      let count=0
+      for(const [key,cues] of Object.entries(voices)){
+        for(let i=0;i<cues.length;i++){
+          const sample=sampleVoice(key,i)
+          const a=sample.getChannelData(0),b=sample.getChannelData(1)
+          let energy=0,side=0
+          for(let k=0;k<a.length;k++){energy+=a[k]*a[k];side+=Math.abs(a[k]-b[k])}
+          if(!(energy>3&&side>1))throw Error('empty clip '+key+i)
+          count++
+        }
+      }
+      for(const key of [...linkSounds,...heavySounds])if(!voices['big_'+key])throw Error(key)
+      for(const key of Object.values(launches))if(!voices[key])throw Error(key)
+      if(playHit('cut',450,.1)!==0||playHit('arrow',920,.1)!==0)throw Error('cross suppression')
+      if(playHit('cut',450,.1)!==undefined)throw Error('repeat gate')
+      const variants=[1,2,3].map(()=>playHit('cut',720,.01,true))
+      if(variants.join(',')!=='1,2,0')throw Error('takes')
+      if(playHit('big_bolt',720,.1,true)!==0)throw Error('priority')
+      return count+' stereo clips OK'
+    }"""),flush=True)
+    page.hover('#sound')
+    page.locator('#volume').focus()
+    page.keyboard.press('Home')
+    assert page.evaluate('muted&&output.gain.value===0')
+    page.keyboard.press('End')
+    assert page.evaluate('!muted&&volume===1&&output.gain.value===1')
+    page.click('#sound')
+    assert page.evaluate('muted&&output.gain.value===0')
+    page.emulate_media(reduced_motion='reduce')
+    page.evaluate('draw()')
+    assert not errors,errors
+    print('Volume, mute and reduced motion OK')
+    b.close()
+    server.shutdown()

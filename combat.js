@@ -42,8 +42,9 @@ function attack(u,e){
  const delay=Math.min(.16,u.rate*.23)
  animateCast(u,e,delay)
  if(u.h)startMotion(u,!!special)
- if(kind==='cut'||kind==='arrow')playHit(kind==='cut'?'swing':'string',u.pos[0],special?.21:.105)
- if(kind==='shell')playHit('shell',u.pos[0],u.h?.26:.14)
+ const launch=releaseVoice(u,kind)
+ if(launch)fx.push({foley:launch,start:time+(kind==='cut'?delay*.24:delay),dur:0,
+  x:u.pos[0],level:kind==='shell'?(u.h?.31:.18):special?.20:u.h?.13:.076})
  const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
  const baseRadius=u.ascended?(u.h.role===2?32:78):u.h?.role===0?56:u.h?.role===1?48:0
  const radius=special?(u.ascended?(u.id===7?175:138):u.h?115:u.id===7?89:58):baseRadius
@@ -69,7 +70,7 @@ function ultimate(u){
  if(!u||!u.h||u.cd>0||paused||!playing||!alive.length)return tip('적이 나타나면 사용하세요.')
  const [kind,color,power]=disciplines[u.id]
  u.cd=u.ascended?(u.id===19?10:16):21;animateCast(u,alive[0],.26);u.next=Math.max(u.next,time+.51)
- playHit('charge',u.pos[0],.32,true)
+ playHit(u.id===20||u.id===14?'summon':'charge',u.pos[0],.27,true)
  startMotion(u,true,true)
  fx.push({sigil:true,hero:u.id,pos:[...u.pos],start:time,dur:.96,color,text:u.h.ultimate})
  if(u.ascended)prepareFinisher(u,alive)
@@ -133,7 +134,7 @@ function impact(f){
  const radius=id!==undefined?26:f.special?37:21
  fx.push({style:f.kind,pos:center(e),text:f.special,start:time,dur:.37,color:col,radius,direction:f.from[0]<e.pos[0]?1:-1})
  }
- playHit(f.kind,e.pos[0],f.special?.37:id!==undefined?.32:f.tier>=2?.22:.14)
+ playHit(impactVoice(f),e.pos[0],f.special?.34:id!==undefined?.245:f.tier>=2?.235:.14)
 }
 function updatePet(f,dt){
  const target=enemies.find(v=>v.life>0)
@@ -153,6 +154,7 @@ function updatePet(f,dt){
 function combatStep(dt){
  for(const f of [...fx]){
  if(f.start>time)continue
+ if(f.foley)playHit(f.foley,f.x,f.level)
  if(f.link)stepLink(f)
  if(f.ritual&&!f.cancelled)ritualStep(f)
  if(f.fall&&!f.landed&&time-f.start>=f.dur*.52)fallSound(f)
