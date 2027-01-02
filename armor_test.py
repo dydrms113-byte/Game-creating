@@ -28,6 +28,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
           const ink=raw.getContext('2d',{willReadFrequently:true})
           tile(ink,id,0,0,180,180,false,phase)
           const before=ink.getImageData(0,0,180,180).data
+          if(phase==='drive'&&(id===9||id===10)){
+            for(let y=0;y<80;y++)for(let x=0;x<12;x++)
+              if(before[(y*180+x)*4+3]>80)throw Error('weapon spill '+id)
+          }
           insignia(ink,id,180,phase)
           const after=ink.getImageData(0,0,180,180).data
           let changed=0

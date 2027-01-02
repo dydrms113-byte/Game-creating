@@ -1962,8 +1962,9 @@ function driveTile(g,id,x,y,w,h){
  const spill=id===9||id===10
  if(spill){
   g.save();g.beginPath()
-  g.rect(x+w*.075,y,w*.925,h*.36)
-  g.rect(x,y+h*.36,w,h*.64)
+  const cut=h*(id===10?.46:.36)
+  g.rect(x+w*.075,y,w*.925,cut)
+  g.rect(x,y+cut,w,h-cut)
   g.clip()
  }
  g.drawImage(sheets['drive'+Math.floor(id/12)],left,top,width,height,x+(w-a)/2,y+(h-b)/2,a,b)
