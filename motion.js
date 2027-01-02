@@ -56,12 +56,6 @@ function motionAt(u,at=time){
  return {x,y,frame,w,t,reach,progress:clamp01(t/m[7]),gesture:m[10]}
 }
 function heroSocket(u){
- if(u.ascended&&u.id===10){
-  const {size}=appearance(u),[x,y]=stormTracks.strike[0]
-  const pose=motionAt(u,u.fire)
-  return [u.pos[0]+u.face*((pose?.x||0)+size*(x/180-.5)),
-          u.pos[1]+(pose?.y||0)+size*(y/180-1+floorAt('strike',58))]
- }
  const m=choreography[u.id],s=appearance(u).size/100
  return [u.pos[0]+u.face*(m[0]+s*m[8]),u.pos[1]+m[1]-s*m[9]]
 }
@@ -81,9 +75,7 @@ function animateHero(u,id,size,pose){
  c.translate(x,y)
  heroBody(u,id,size,pose)
  if(frame==='recover')return
- const palm=id===58?stormTracks[frame][0]:null
- const sx=palm?(palm[0]/180-.5)*size:m[8]*size/100
- const sy=palm?(palm[1]/180-1+floorAt(frame,id))*size:-m[9]*size/100
+ const sx=m[8]*size/100,sy=-m[9]*size/100
  const force=power?1.25:1,bright=t<0?w:1-p
  c.save();c.translate(sx,sy)
  c.globalAlpha=bright

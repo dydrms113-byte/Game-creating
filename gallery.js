@@ -44,13 +44,7 @@ function tile(g,id,x,y,w,h,map=false,pose='s'){
  if(!map&&id>=48){
  const hero=id-48,atlas=sheets['ascend'+Math.floor(hero/3)]
  const rect=atlas.frames[hero%3*4+phaseColumn[pose]]
- // The lightning tip of the adjacent strike crosses into recovery.
- if(id===58&&pose==='recover'){
-  g.save();g.beginPath();g.rect(x+w*.16,y,w*.84,h*.435)
-  g.rect(x,y+h*.435,w,h*.565);g.clip()
- }
  g.drawImage(atlas,...rect,x,y,w,h)
- if(id===58&&pose==='recover')g.restore()
  return
  }
  if(map&&sheets['land'+id]){
@@ -77,7 +71,6 @@ function heroCard(g,id,n){
    drawAura(ink,id,n*.80)
    ink.restore()
   }
-  if(id===58)stormBody(ink,'s',n)
   portraitCache.set(key,cv)
  }
  g.drawImage(portraitCache.get(key),0,0)
