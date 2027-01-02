@@ -1410,6 +1410,7 @@ function sigilDisc(radius,t,ink,exalt){
 function stageSprite(id,x,y,size,alpha=1,face=1){
  c.save();c.translate(x,y);c.scale(face,1)
  c.globalAlpha*=clamp01(alpha)
+ if(auras[id])drawAura(c,id,size,lessMotion.matches?0:time)
  const {cv}=sprite(id,'s',id<32?360:400)
  c.drawImage(cv,-size/2,-size/2,size,size)
  c.restore()
@@ -3265,17 +3266,18 @@ function empoweredHit(id,v,special){
 function ascensionRing(u){
  const [x,y]=u.pos
  c.save();c.translate(x,y);c.scale(1,.43)
+ const theme=auras[u.id+48]
  const ship=u.id===0,r=ship?62:39
  c.rotate(lessMotion.matches?0:time*.55)
  c.globalAlpha=.61
  for(let i=0;i<6;i++){
  c.beginPath();c.arc(0,0,r,tau*i/6+.15,tau*(i+1)/6-.15)
- c.strokeStyle=ship?'#81faff':'#ffda78';c.lineWidth=1.6;c.stroke()
+ c.strokeStyle=theme?theme.ink:ship?'#81faff':'#ffda78';c.lineWidth=1.6;c.stroke()
  }
  c.globalAlpha=.73
  for(let i=0;i<6;i++){
  c.rotate(tau/6)
- line([[r-5,0],[r,5],[r+5,0],[r,-5]],1,'#fffbd0',ship?'#38bcf4':'#ffb12e')
+ line([[r-5,0],[r,5],[r+5,0],[r,-5]],1,'#fffbd0',theme?theme.core:ship?'#38bcf4':'#ffb12e')
  }
  c.restore()
 }
@@ -4255,6 +4257,109 @@ function finishGear(g,id,n,phase){
  g.putImageData(frame,0,0)
 }
 
+// Rear layers only. Reuse the same silhouettes in cards and the fusion scene.
+const auras={
+ 50:{ink:'#bc62ff',light:'#f6daff',core:'#6a15fd'},
+ 57:{ink:'#ff4b20',light:'#fff394',core:'#c6120d'},
+ 58:{ink:'#46caff',light:'#fff8c4',core:'#255cff'}
+}
+function auraLayer(id){
+ const theme=auras[id]
+ if(theme.layer)return theme.layer
+ const layer=document.createElement('canvas')
+ layer.width=layer.height=560
+ const g=layer.getContext('2d')
+ g.translate(280,280);g.scale(4,4)
+ const wash=g.createRadialGradient(0,0,9,0,0,63)
+ wash.addColorStop(0,theme.ink+'ef')
+ wash.addColorStop(.52,theme.core+'9a')
+ wash.addColorStop(1,theme.core+'00')
+ g.fillStyle=wash;g.fillRect(-66,-66,132,132)
+ g.lineJoin=g.lineCap='round'
+ function trace(d,col,w,fill,blur=0){
+  const p=new Path2D(d)
+  g.shadowColor=theme.ink;g.shadowBlur=blur*4
+  if(fill){g.fillStyle=fill;g.fill(p)}
+  if(w){g.strokeStyle=col;g.lineWidth=w;g.stroke(p)}
+  g.shadowBlur=0
+ }
+ function ring(r,col,w){
+  g.beginPath();g.arc(0,0,r,0,Math.PI*2)
+  g.lineWidth=w;g.strokeStyle=col;g.stroke()
+ }
+ if(id===50){
+  // A broken moon and four blades forged from the same violet light.
+  trace('M29 -43A51 51 0 1 0 47 21A46 46 0 1 1 29 -43Z','#fbe4ff',1.1,'#c678ff',5)
+  for(const angle of [-.94,-.5,.5,.94]){
+   g.save();g.rotate(angle)
+   const h=Math.abs(angle)<.7?61:54
+   g.translate(0,-h)
+   trace('M0 0L3 10 1 34 7 35 0 39 -7 35 -1 34 -3 10Z','#e9acff',1,'#7b39df',4)
+   trace('M0 0L0 34 -2 10Z',null,0,'#fffaff')
+   trace('M0 34V45','#f6d4ff',1.5)
+   g.restore()
+  }
+ }else if(id===57){
+  // Two swept fire plumes with dark red vanes inside the flame.
+  for(const side of [-1,1]){
+   g.save();g.scale(side,1)
+   const heat=g.createLinearGradient(0,-53,0,32)
+   heat.addColorStop(0,'#ff2c0a88');heat.addColorStop(.46,'#ff6d13');heat.addColorStop(1,'#9a030733')
+   trace('M4 28 Q42 14 50 -8 L42 -4 Q54 -17 53 -28 Q50 -18 42 -14 C43 -24 59 -38 47 -54 Q49 -40 36 -34 L39 -44 Q14 -33 10 -9Z','#ff783c',1,heat,5)
+   trace('M8 16 Q46 -8 48 -31 Q35 -16 28 -18 L32 -28 Q11 -16 8 16Z','#ffdd5a',1.3,'#b80916',3)
+   trace('M10 15 Q30 -1 38 -23 Q26 -18 21 -11 L25 -22 Q14 -17 10 15Z','#fff9ae',.8,'#ff9816',3)
+   trace('M30 -23Q45 -39 46 -43L42 -29 38 -25 39 -31Z',null,0,'#ffcc39')
+   trace('M31 9Q49 0 50 -13L44 -6 44 -10Z',null,0,'#ffe565')
+   trace('M18 -18Q29 -40 23 -50Q36 -36 18 -18Z',null,0,'#ff8431',3)
+   trace('M50 -30Q58 -42 56 -48Q61 -42 50 -30Z',null,0,'#ff7223',2)
+   trace('M24 23 Q53 4 57 -9 Q41 4 36 1Z','#ffba39',1,'#ff330a',3)
+   g.restore()
+  }
+ }else{
+  ring(45,'#0077ff',2);ring(45,'#fff9c6',1.2);ring(41,'#ffe37f',.75)
+  for(let i=0;i<16;i++){
+   g.save();g.rotate(i*Math.PI/8)
+   trace('M0 -'+(i%2?50:58)+'L2 -45 0 -41 -2 -45Z','#ffcf52',.7,'#fff3a8',2)
+   g.restore()
+  }
+  for(const side of [-1,1]){
+   g.save();g.scale(side,1)
+   const bolt='M24 -46L32 -34 39 -30 34 -28 46 -20 47 -16 54 -10 44 -9 53 5 50 4 56 13 41 2 45 15 37 14 28 23'
+   trace(bolt,'#168bff',3,null,6);trace(bolt,'#e6ffff',1.3)
+   trace('M36 -26L43 -27 48 -22 52 -25 M45 -8L54 -4 59 -10 M44 14L50 23 49 29 55 34','#afffff',.9)
+   g.restore()
+  }
+ }
+ return theme.layer=layer
+}
+function drawAura(g,id,size,clock=0,power=0){
+ const a=auras[id]
+ if(!a)return
+ const pulse=Math.sin(clock*2.4)
+ g.save()
+ g.scale(size/100,size/100)
+ g.globalAlpha*=.89+.055*pulse+.05*power
+ const radius=70+pulse+4*power
+ g.drawImage(auraLayer(id),-radius,-radius,2*radius,2*radius)
+ for(let i=0;i<12;i++){
+  const t=(i*.38197+clock*.39)%1
+  const x=(i%2?1:-1)*(26+21*Math.sin(i*7.4)**2+6*Math.sin(t*4+i))
+  const y=52-t*111,r=(i%3?1:1.8)*Math.sin(t*Math.PI)
+  g.fillStyle=i%2?a.light:a.ink
+  g.beginPath();g.moveTo(x,y-2*r);g.lineTo(x+r,y);g.lineTo(x,y+2*r);g.lineTo(x-r,y);g.fill()
+ }
+ g.restore()
+}
+function battleAura(u){
+ const {id,size}=appearance(u)
+ if(!auras[id])return
+ const t=lessMotion.matches?0:time+u.pos[0]*.013
+ const power=lessMotion.matches||u.fire==null?0:Math.max(0,1-Math.abs(time-u.fire)/.25)
+ c.save();c.translate(u.pos[0],u.pos[1]-size*.594)
+ drawAura(c,id,size*.89,t,power)
+ c.restore()
+}
+
 // One profile per hero, in game-data order. Effects apply on contact.
 const disciplines=[
  ['shell','#59dafa',140,'함포 일제 사격 · 적을 2초간 감속'],
@@ -4638,6 +4743,12 @@ function heroCard(g,id,n){
   ink.imageSmoothingQuality='high'
   tile(ink,id,0,0,n,n)
   finishGear(ink,id,n,'s')
+  if(auras[id]){
+   ink.save();ink.globalCompositeOperation='destination-over'
+   ink.translate(n/2,n*.49)
+   drawAura(ink,id,n*.80)
+   ink.restore()
+  }
   portraitCache.set(key,cv)
  }
  g.drawImage(portraitCache.get(key),0,0)
@@ -5949,6 +6060,7 @@ function draw(){
  illuminate()
  for(const f of fx)if(f.link)linkField(f)
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
+ for(const u of actors)if(u.ascended&&u.h)battleAura(u)
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
  .map(f=>spellVolume(f,clamp01((time-f.start)/f.dur)))

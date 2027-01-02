@@ -65,6 +65,12 @@ function heroCard(g,id,n){
   ink.imageSmoothingQuality='high'
   tile(ink,id,0,0,n,n)
   finishGear(ink,id,n,'s')
+  if(auras[id]){
+   ink.save();ink.globalCompositeOperation='destination-over'
+   ink.translate(n/2,n*.49)
+   drawAura(ink,id,n*.80)
+   ink.restore()
+  }
   portraitCache.set(key,cv)
  }
  g.drawImage(portraitCache.get(key),0,0)

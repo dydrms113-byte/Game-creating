@@ -52,6 +52,7 @@ function sigilDisc(radius,t,ink,exalt){
 function stageSprite(id,x,y,size,alpha=1,face=1){
  c.save();c.translate(x,y);c.scale(face,1)
  c.globalAlpha*=clamp01(alpha)
+ if(auras[id])drawAura(c,id,size,lessMotion.matches?0:time)
  const {cv}=sprite(id,'s',id<32?360:400)
  c.drawImage(cv,-size/2,-size/2,size,size)
  c.restore()

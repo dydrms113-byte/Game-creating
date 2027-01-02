@@ -61,6 +61,34 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
           draw()
         }""",up)
         t.screenshot(path=str(prefix)+f'-{up}.png')
+    # Verify the small battlefield view, card compositing and reduced motion.
+    run("()=>{zoomTo(0,[720,356]);draw()}")
+    t.screenshot(path=str(prefix)+'-base.png')
+    cards=run("""()=>{
+      const sheet=document.createElement('canvas')
+      sheet.width=900;sheet.height=300
+      const g=sheet.getContext('2d')
+      g.fillStyle='#142239';g.fillRect(0,0,900,300)
+      for(const [i,id] of [50,57,58].entries()){
+        g.drawImage(portrait(id),i*300,0,300,300)
+        if(auraLayer(id)!==auraLayer(id))throw Error('uncached aura')
+      }
+      return sheet.toDataURL()
+    }""")
+    Path(str(prefix)+'-cards.png').write_bytes(base64.b64decode(cards.split(',')[1]))
+    t.emulate_media(reduced_motion='reduce')
+    assert run("""()=>{
+      function capture(clock){
+        time=clock
+        const target=document.createElement('canvas')
+        target.width=1440;target.height=810
+        const prior=c
+        c=target.getContext('2d')
+        try{for(const u of units)battleAura(u)}finally{c=prior}
+        return target.toDataURL()
+      }
+      return lessMotion.matches&&capture(1)===capture(2)
+    }""")
     assert not errors,errors
     b.close()
     server.shutdown()

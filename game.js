@@ -298,6 +298,7 @@ function draw(){
  illuminate()
  for(const f of fx)if(f.link)linkField(f)
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
+ for(const u of actors)if(u.ascended&&u.h)battleAura(u)
  for(const f of fx)if(f.sigil)castSeal(f,clamp01((time-f.start)/f.dur))
  const volumes=fx.filter(f=>(f.finale||f.invoke)&&time>=f.start&&visible(f)).slice(-3)
  .map(f=>spellVolume(f,clamp01((time-f.start)/f.dur)))

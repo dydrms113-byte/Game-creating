@@ -91,17 +91,18 @@ function empoweredHit(id,v,special){
 function ascensionRing(u){
  const [x,y]=u.pos
  c.save();c.translate(x,y);c.scale(1,.43)
+ const theme=auras[u.id+48]
  const ship=u.id===0,r=ship?62:39
  c.rotate(lessMotion.matches?0:time*.55)
  c.globalAlpha=.61
  for(let i=0;i<6;i++){
  c.beginPath();c.arc(0,0,r,tau*i/6+.15,tau*(i+1)/6-.15)
- c.strokeStyle=ship?'#81faff':'#ffda78';c.lineWidth=1.6;c.stroke()
+ c.strokeStyle=theme?theme.ink:ship?'#81faff':'#ffda78';c.lineWidth=1.6;c.stroke()
  }
  c.globalAlpha=.73
  for(let i=0;i<6;i++){
  c.rotate(tau/6)
- line([[r-5,0],[r,5],[r+5,0],[r,-5]],1,'#fffbd0',ship?'#38bcf4':'#ffb12e')
+ line([[r-5,0],[r,5],[r+5,0],[r,-5]],1,'#fffbd0',theme?theme.core:ship?'#38bcf4':'#ffb12e')
  }
  c.restore()
 }
