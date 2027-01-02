@@ -25,7 +25,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
         const art=appearance(u).id
         if(art!==id+(up?48:0)||!commandArt[art]||soles.get('s'+art)>.08)throw Error('anchor')
         const ports=commandArt[art].ports
-        if(ports.length!==(up?(id===7?4:3):1))throw Error('port count')
+        if(ports.length!==(up&&id===7?4:up&&id===0?3:1))throw Error('port count')
         for(let i=0;i<ports.length;i++){
           u.face=1
           const [x,y]=commandPort(u,i)
@@ -57,13 +57,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
           '-c:v','libx264','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(out)],stdin=subprocess.PIPE)
     def capture(n=1):
         if enc:enc.stdin.write(t.screenshot(type='jpeg',quality=97)*n)
-    for hero in [7,0]:
+    for hero,name in [(3,'관우'),(1,'테슬라'),(20,'프랑켄슈타인'),(7,'나폴레옹'),(0,'이순신')]:
         for form in [0,1]:
             run('([i,up])=>{openLobby();library(false,i,!!up)}',[hero,form])
-            assert run("$('#details h3').textContent") in ('나폴레옹','이순신')
+            assert run("$('#details h3').textContent") ==name
             capture(24)
             run('([i,up])=>checkArt(i,!!up)',[hero,form])
-            if enc:t.screenshot(path=str(out.with_name(f'hero-{hero}-{form}.png')))
+            if enc and hero in (3,1,20):t.screenshot(path=str(out.with_name(f'hero-{hero}-{form}.png')))
             capture(18)
             run('fireTest()')
             for frame in range(24):
@@ -73,6 +73,25 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
     if enc:
         enc.stdin.close()
         assert enc.wait()==0
+        run("""()=>{
+          startRun(null,orbital)
+          wave=10;playing=true;count=5
+          for(const [i,s] of [[3,17],[1,5],[20,25],[0,8],[7,28]]){
+            let u=create(2,i,D.slots[s])
+            if(i!==7&&i!==0)empower(u)
+            u.face=u.pos[0]<710?1:-1
+          }
+          while(count){
+            spawn()
+            const e=enemies.at(-1)
+            e.left=565+count*59
+            pathPosition(e)
+          }
+          goal=3;refresh();tip('초월 영웅　·　관우　테슬라　프랑켄슈타인')
+          for(let i=0;i<12;i++)tick(.02)
+          draw()
+        }""")
+        t.screenshot(path=str(out.with_name('Rift-Watch-Squad.png')))
     t.emulate_media(reduced_motion='reduce')
     run("()=>{checkArt(7,true);fireTest();if(fx.find(f=>f.target).battery)throw Error('reduced motion');draw()}")
     assert not errors,errors

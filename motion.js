@@ -56,7 +56,7 @@ function motionAt(u,at=time){
  return {x,y,frame,w,t,reach,progress:clamp01(t/m[7]),gesture:m[10]}
 }
 function heroSocket(u){
- if(u.id===0||u.id===7)return commandPort(u)
+ if(commandArt[u.id])return commandPort(u)
  const m=choreography[u.id],s=appearance(u).size/100
  return [u.pos[0]+u.face*(m[0]+s*m[8]),u.pos[1]+m[1]-s*m[9]]
 }

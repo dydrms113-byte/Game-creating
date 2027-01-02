@@ -1,6 +1,12 @@
 // Atlas IDs are shared by the codex, formation cards, ceremonies and battlefield.
 // Coordinates below are in the original 1774 by 887 sheets, before facing.
 const commandArt={
+ 1:{sheet:'tesla',x:0,y:0,side:887,size:122,ports:[[.265,.828]]},
+ 49:{sheet:'tesla',x:887,y:0,side:887,size:144,ports:[[.382,.77]]},
+ 3:{sheet:'guanyu',x:0,y:0,side:887,size:120,ports:[[.401,.968]]},
+ 51:{sheet:'guanyu',x:887,y:0,side:887,size:150,ports:[[.218,.972]]},
+ 20:{sheet:'victor',x:0,y:0,side:887,size:117,ports:[[.23,.607]]},
+ 68:{sheet:'victor',x:826,y:0,side:948,size:152,ports:[[.16,.435]]},
  0:{sheet:'admiral',x:0,y:0,side:887,size:118,ports:[[.471,.849]]},
  7:{sheet:'emperor',x:0,y:0,side:887,size:122,ports:[[.431,.869]]},
  48:{sheet:'admiral',x:850,y:0,side:914,size:152,ports:[[.45,.406],[.23,.194],[.038,.167]]},
@@ -18,7 +24,11 @@ function commanderTile(g,art,x,y,w,h){
   g.rect(0,480,art.x?art.side:842,407)
   g.clip()
  }
- g.drawImage(sheets[art.sheet],art.x,art.y,art.side,887,0,0,art.side,887)
+ // The golem's fist extends into the left half. Keep both forms grounded.
+ if(art.sheet==='victor'&&!art.x){
+  g.beginPath();g.rect(0,0,800,887);g.clip()
+ }
+ g.drawImage(sheets[art.sheet],art.x,art.y,art.side,887,0,art.sheet==='victor'?art.side-887:0,art.side,887)
  g.restore()
 }
 function commandPort(u,index=0){
