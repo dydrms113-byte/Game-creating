@@ -44,6 +44,34 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
       tick(1/48);tick(1/48);draw()
     }
     }""", frames)
+    contact='--contact' in sys.argv
+    if contact:
+        t.evaluate("""()=>{
+          window.renderFrame=i=>{
+            window.stampTime=i/24
+            const frame=i%36,scene=Math.floor(i/72),asc=i%72>=36
+            if(!frame){
+              muted=true;paused=false;playing=true;time=serial=0
+              units.length=enemies.length=fx.length=0
+              wave=scene%2?10:5;count=1;gold=350;seals=1
+              spawn()
+              const e=enemies[0]
+              e.left=e.path.total-e.path.d[5]-46
+              pathPosition(e)
+              const [x,y]=e.pos
+              goal=[3,1,0,20][scene]
+              const u=create(2,goal,[x+Math.min(118,D.heroes[goal].range-24),y+14])
+              if(asc)empower(u)
+              u.next=scene===3?.29:.25;u.face=-1;u.shots=asc?2:0;selected=null
+              zoomTo(2,[x+54,y-38]);pan(x+54,y-38)
+              muted=false;refresh()
+              tip(u.name+'　·　'+(asc?'초월 고유기':'일반 공격')+'　 /　'+['참격','전류','폭발','속박'][scene])
+            }
+            tick(1/48);tick(1/48);draw()
+            if(frame===8&&!asc&&poseFrame(units[0])!=='drive')throw Error('missed drive '+scene)
+            if(frame===30&&!enemies[0]?.reaction)throw Error('missed contact '+scene)
+          }
+        }""")
     motion='--motion' in sys.argv
     if motion:
         t.evaluate("""()=>{
@@ -182,11 +210,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
         enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','24','-i','-','-c:v','libx264','-crf','15','-pix_fmt','yuv420p',tmp+'/scene.mp4'],stdin=subprocess.PIPE)
     for i in range(frames):
         t.evaluate('i=>renderFrame(i)',i)
+        if contact and i in [8, 82, 162, 234]:t.screenshot(path=['drive.png','spark.png','recoil.png','bind.png'][i//72])
         if motion and i in [18,83,183,265]:t.screenshot(path=['sweep.png','coil.png','collapse.png','fallen.png'][i//72])
         if patrol and i in [36,128,235]:t.screenshot(path=['idle.png','march.png','frost.png'][i//96])
         if promotion and i in [12,29,52,148,265]:t.screenshot(path=['hud.png','converge.png','fusion.png','awakening.png','defense.png'][[12,29,52,148,265].index(i)])
         if linked and i%72==37 and i<216:t.screenshot(path=['thunder.png','fleet.png','nether.png'][i//72])
-        if not linked and not promotion and not patrol and not motion and i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
+        if not contact and not linked and not promotion and not patrol and not motion and i%96==63:t.screenshot(path=['tide.png','blade.png','legion.png'][i//96])
         if video: enc.stdin.write(t.screenshot(type='jpeg',quality=96))
     if video:
         enc.stdin.close()
@@ -200,7 +229,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
           for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192))
           return btoa(s)
         }""")
-        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','links.mp4' if linked else 'promotion.mp4' if promotion else 'patrol.mp4' if patrol else 'motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',tmp+'/scene.mp4','-f','f32le','-ar','44100','-ac','2','-i','pipe:0','-c:v','copy','-c:a','aac','-movflags','+faststart','contact.mp4' if contact else 'links.mp4' if linked else 'promotion.mp4' if promotion else 'patrol.mp4' if patrol else 'motion.mp4' if motion else 'showcase.mp4'],input=base64.b64decode(pcm),check=True)
     assert not errors,errors
     b.close()
     server.shutdown()

@@ -87,6 +87,12 @@ function drawSprite(u,id,phase,size,offset){
  const transform=c.getTransform()
  const n=Math.max(1,Math.round(size*Math.abs(transform.a)))
  const cv=litSurface(u,id,phase,n)
+ const kick=u.path&&recoilAt(u,size)
+ if(kick){
+  c.save();c.translate(kick.x,kick.y);c.rotate(kick.angle)
+  c.drawImage(cv,0,0,n,n,-size/2,offset-size*(1-floorAt(phase,id)),size,size)
+  c.restore();return
+ }
  const left=-Math.floor(n/2),base=Math.round(n*floorAt(phase,id))
  c.save()
  c.setTransform(Math.sign(transform.a),0,0,1,Math.round(transform.e),Math.round(transform.f))
@@ -99,9 +105,10 @@ function silhouette(u){
  const {mask,foot}=sprite(id,phase,Math.max(1,Math.round(size*canvas.width/1440*camera.zoom)))
  const pose=u.h&&motionAt(u),face=u.face||1
  const airborne=u.h&&stillPose(u).flying
- const rise=(pose?Math.max(0,-pose.y):0)+(airborne?8:0)
+ const recoil=u.path&&recoilAt(u,size)
+ const rise=(recoil?-recoil.y:0)+(pose?Math.max(0,-pose.y):0)+(airborne?8:0)
  const light=lights.find(l=>dist(l.p,u.pos)<l.reach),offset=light&&!lessMotion.matches?Math.max(-1,Math.min(1,(u.pos[0]-light.p[0])/127))*light.power:0
- c.save();c.translate(u.pos[0]+(pose?pose.x*face:0),u.pos[1])
+ c.save();c.translate(u.pos[0]+(pose?pose.x*face:recoil?recoil.x*face:0),u.pos[1])
  c.save()
  c.transform(face,0,-.43-.31*offset,-.37,0,0)
  c.globalAlpha=.37

@@ -1,0 +1,10 @@
+# 리프트 워치 개발 이어가기
+
+- 저장소는 dydrms113-byte/Game-creating, 백업 기준은 GitHub main. 현재 작업 폴더에서 git status -sb와 git log -2 --oneline으로 진행 상황을 확인한다. 기존 변경과 원본은 보존한다.
+- 목표는 Steam 출시를 염두에 둔 독창적인 2.5D 영웅 조합 디펜스. 현재 구현은 Canvas 2D와 Web Audio를 쓰는 오프라인 브라우저 게임이다. 한국어로 간결하고 객관적으로 답한다. 사용자는 토큰을 아끼고 싶어 한다.
+- index.html은 40MB 이상인 자동 생성 파일이다. 채팅에 출력하거나 직접 수정하지 말고 build.py에 나열된 필요한 JS만 읽는다. python3 build.py로 원화와 소리, 소스를 포함한 실행 파일을 다시 만든다.
+- 일반 병사 → 고급 병사 → 영웅 21명 → 초월. 조별 연계기 7개, 전장 17개, 기본 10웨이브와 원정 15웨이브. 합성은 game.js, 전투 판정은 combat.js, 세계관과 덱은 gallery.js, lobby.js, saves.js에 있다.
+- 최신 변경은 일반 영웅 21명의 중간 자세 원화 art/drive0.png 및 drive1.png, 초월 영웅의 관절 동작 보간, 적 피격 반응이다. contact.js, rig.js, motion.js, render.js를 참고한다. 초월은 4장, 일반은 5장이다. 관절이 적용된 2.5D 원화라서 완전한 3D 회전은 지원하지 않는다.
+- 효과음은 직접 합성한 스테레오 38종 76개다. 사용자는 전자음과 반복되는 타격감에 민감하다. foley.py를 변경하면 python3 foley.py 실행 후 python3 build.py 순서다. sound.js가 음량과 동시 재생을 제어한다. 처음에는 음소거이므로 스피커를 켠다. 이전 soundcheck.mp4는 구버전이다.
+- 최신 전투 시연은 contact.mp4. python3 showcase.py --contact --video 로 재현한다. 배치와 공격 시작 시점을 지정한 시연이다. 관절, 피격, 효과음은 python3 rig_audio_test.py로 검사한다. 상세 규칙과 다른 테스트는 README.md에 있다.
+- 다음 우선순위 후보는 사용자 피드백을 받아 가장 어색한 영웅의 무기와 손 위치를 맞추거나, 일반 전투에서 소리와 피격 가독성을 조율하는 일이다. 먼저 새 요청을 확인한다. 완료 시 변경 파일과 테스트 결과를 확인하고 커밋한다. 기존 작업은 GitHub main과 실행용 ZIP, 전체 ZIP으로 백업해 왔다.

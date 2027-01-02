@@ -34,7 +34,7 @@ function bindRig(id,frame){
  const key=id+frame
  if(rigCache.has(key))return rigCache.get(key)
  const asc=id>=48,i=asc?id-48:id,phase=phaseColumn[frame]
- const [x,y,hx,hy]=grips[i+(asc?21:0)][phase]
+ const [x,y,hx,hy]=frame==='drive'?driveHands[i]:grips[i+(asc?21:0)][phase]
  const seat=asc&&seatHeight[i],strike=phase===2||phase===3
  const py=seat||Math.min(77,(asc?66:stanceHeight[i])+(strike?4:0))
  const px=strike?43:50
@@ -105,11 +105,14 @@ function solveRig(rig,u,state,pose){
  const snap=pose&&t>=0?Math.sin(Math.PI*clamp01(t/m[6])):0
  const follow=pose&&t>=0?Math.sin(Math.PI*clamp01((t-m[6])/(m[7]*1.12))):0
  const settle=pose?Math.sin(Math.PI*clamp01((t-m[7])/(m[7]*1.12))):0
- const drive=power*(-.72*charge+.87*snap+.37*follow-.25*settle)
+ // Advance the grip while the elbow still trails. Riders use the raised
+ // weapon cel through this key so their mount does not change underneath.
+ const reach=pose?.reach||0
+ const drive=power*(-.72*charge+reach*(u.ascended?1.21:.86)+.87*snap+.37*follow-.25*settle)
  const idle=pose?0:rest
  const lean=(recoil?-.068:.072)*drive+.012*idle
  const turn=[0,lean,-lean*.74+.018*idle,
-   .118*swing*drive+.034*idle,.092*swing*drive+.042*idle,-.046*drive,
+   .118*swing*drive+.034*idle,.092*swing*drive+.042*idle,-.046*drive-.093*swing*reach,
    -.085*drive-.037*idle,-.074*drive,.078*Math.sin(phase*1.67)-.14*drive,
    0,0,0,0,0,0]
  const drop=seat||state.flying?0:1.55*charge+.94*follow

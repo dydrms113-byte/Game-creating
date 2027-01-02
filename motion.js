@@ -38,7 +38,7 @@ function motionAt(u,at=time){
  const m=a.track,t=(at-u.fire)/a.scale
  const w=clamp01((at-u.wind)/(u.fire-u.wind))
  let p,i,frame
- if(t<0){p=w;i=0;frame='charge'}
+ if(t<0){p=w;i=0;frame=!u.ascended&&!lessMotion.matches&&w>=.57?'drive':'charge'}
  else if(t<m[6]){p=t/m[6];i=2;frame='strike'}
  else if(t<m[7]){p=(t-m[6])/(m[7]-m[6]);i=4;frame='strike'}
  else{p=(t-m[7])/(m[7]*1.12);i=6;frame='recover'}
@@ -49,7 +49,11 @@ function motionAt(u,at=time){
  if(u.ascended&&u.id===0&&t>0){
  for(const delay of [.095,.19])x-=amp*4.5*Math.sin(Math.PI*clamp01((t-delay)/.125))
  }
- return {x,y,frame,w,t,progress:clamp01(t/m[7]),gesture:m[10]}
+ // Uncoil the shoulders before the release, without moving the socket clock.
+ const reach=lessMotion.matches?0:ritualEase((w-.48)/.52)*(1-clamp01(t/m[6]))**3
+ x+=reach*(m[2]-m[0])*.24*amp
+ y+=reach*(m[3]-m[1])*.18*amp
+ return {x,y,frame,w,t,reach,progress:clamp01(t/m[7]),gesture:m[10]}
 }
 function heroSocket(u){
  const m=choreography[u.id],s=appearance(u).size/100

@@ -22,7 +22,7 @@ function sampleVoice(name,take){
 function soundBus(){
  if(output)return
  const compressor=audio.createDynamicsCompressor()
- compressor.threshold.value=-13;compressor.ratio.value=7;compressor.knee.value=8
+ compressor.threshold.value=-13;compressor.ratio.value=4;compressor.knee.value=8
  compressor.attack.value=.003;compressor.release.value=.155
  output=audio.createGain()
  output.gain.value=muted?0:volume
@@ -35,7 +35,7 @@ function soundBus(){
 let foreground
 const heavySounds=['surf','bolt','cut','cut','prism','prism','vortex','boom','prism','cut','bolt','guard','boom','hammer','raise','cut','vortex','prism','surf','vortex','raise']
 const linkSounds=['surf','bolt','raise','cut','guard','boom','vortex']
-const launches={cut:'swing',arrow:'string',shell:'cannon',arc:'coil',bolt:'coil',wave:'wind',wind:'swing',light:'whip',soul:'orb',orb:'orb'}
+const launches={cut:'swing',arrow:'string',shell:'cannon',arc:'coil',bolt:'coil',wave:'wind',wind:'swing',light:'whip',soul:'swing',orb:'wind'}
 function releaseVoice(u,kind){
  if(u.h&&[2,3,9,15].includes(u.id))return 'whip'
  return launches[kind]
@@ -81,7 +81,7 @@ function playHit(name,x,level,priority=false){
  }
  const balance=priority?1:1/Math.sqrt(1+.68*extra)
  amp.gain.value=level*distance*balance*(priority?1.36:1.55/Math.sqrt(1+.23*(simultaneous-1)))
- pan.pan.value=Math.max(-.69,Math.min(.69,side*.68))
+ pan.pan.value=Math.max(-.54,Math.min(.54,side*.54))
  source.connect(amp).connect(pan).connect(priority?foreground:background)
  source.start(t)
  return take

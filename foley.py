@@ -3,7 +3,7 @@ import json
 import subprocess
 from pathlib import Path
 import numpy as np
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, fftconvolve, iirpeak, lfilter
 
 rate = 44100
 rng = np.random.default_rng(4802)
@@ -41,9 +41,12 @@ class Sound:
         self.layer(t+.003, .054, strength*.68, (400, 5100))
 
     def body(self, t, low, weight=1, length=.32):
-        self.layer(t, length, weight, (low*3.4, low, .017))
-        self.layer(t+.004, length*.71, weight*.55, (low*.9, low*5))
-        self.layer(t+.001, length*.55, weight*.29, (low*4, low*2.13, .03))
+        # Excite two lossy cavities. A real contact does not sustain a swept
+        # pitch for its entire decay. Short reflected taps break up the hit.
+        self.layer(t, length*.8, weight*1.18, (low*.73, low*1.69), .002)
+        self.layer(t+.003, length*.58, weight*.86, (low*1.52, low*5))
+        self.layer(t+.001, length*.23, weight*.38, (low*2, low*1.08, .006))
+        self.layer(t+rand(.011,.021), length*.29, weight*.52, (265,1230))
 
     def grit(self, t, spread, count, f, strength):
         for _ in range(count):
@@ -52,10 +55,15 @@ class Sound:
             self.layer(t+spread*k, rand(.008,.048), strength*(1-.8*k), (a, a*1.72), .00032)
 
     def metal(self, t, f, weight, tail):
-        for i, ratio in enumerate([1, 1.41, 2.75, 3.78, 5.18, 6.6]):
-            freq = f*ratio*rand(.986,1.014)
-            self.layer(t+rand(0,.004), tail*rand(.65,1.18), weight/(1+i*.25),
-                       (freq*1.01, freq, .04), .0005)
+        # Inharmonic steel resonance driven by the same short scrape.
+        n = round(rate*tail)
+        drive = rng.standard_normal(n)*np.exp(-np.arange(n)/(rate*.006))
+        out = np.zeros(n)
+        for i,ratio in enumerate([.54,.91,1,1.028,1.76,2.84,3.19,4.39,5.58,6.04]):
+            freq = f*ratio*rand(.982,1.018)
+            b,a = iirpeak(freq, min(420, freq*tail*.48)*rand(.52,1), fs=rate)
+            out += lfilter(b,a,drive)/(1+i*.38)
+        self.layer(t,tail,weight*1.86,lambda _:out/(np.max(np.abs(out))+.0001),.001,2.2)
 
     def air(self, t, duration, start, end, strength, peak=.5):
         # Overlapping noise grains follow the speed of the moving weapon.
@@ -67,7 +75,9 @@ class Sound:
 
     def render(self, large):
         x = band(self.raw, 34, 15600)
-        x = np.tanh(x*1.38)
+        # Roll off harsh synthetic fizz, retain the snap of physical attacks.
+        x = sosfilt(butter(2, 8350, fs=rate, output='sos'), x)
+        x = np.tanh(x*1.06)
         # Unequal early reflections and a dark, diffuse, short stereo tail.
         stereo = []
         for channel in range(2):
@@ -75,8 +85,8 @@ class Sound:
             t = np.arange(n)/rate
             room = band(rng.standard_normal(n), 125, 3900)*np.exp(-7*t/t[-1])
             room[:660] = 0
-            room *= (.28 if large else .13)/np.linalg.norm(room)
-            for delay, amount in [(.017,.108), (.039,.087), (.071,.059), (.122,.043)]:
+            room *= (.19 if large else .088)/np.linalg.norm(room)
+            for delay, amount in [(.017,.108), (.034,.058), (.052,.036), (.087,.022)]:
                 room[round((delay+rand(-.004,.004))*rate)] += amount
             stereo.append(x+fftconvolve(x,room)[:len(x)])
         y = np.column_stack(stereo)
@@ -93,12 +103,14 @@ def make(name, heavy=False):
     s = Sound()
     add = s.layer
     if name in ('cut','hammer','guard'):
-        s.crack(0,1.1)
+        s.crack(0,.83)
+        s.grit(.002,.053,18,890,.54)
         s.body(.006, 68 if name=='hammer' else 108, 1, .28)
         s.metal(.003, {'cut':1186,'hammer':392,'guard':616}[name]*rand(.91,1.09), .24, .39)
         s.grit(.011,.14,10,3400,.29)
         if name=='cut':
-            s.air(0,.117,5300,770,.69,.21)
+            s.air(0,.131,4100,610,.97,.19)
+            s.metal(.026,625,.21,.23)
         else:
             s.metal(.062, 775, .12, .38)
     elif name=='arrow':
@@ -107,11 +119,11 @@ def make(name, heavy=False):
         add(.011,.12,.37,(465,610))
         s.grit(.016,.082,7,1380,.22)
     elif name in ('swing','string','whip'):
-        s.air(0,.147,410,3900,.88)
-        s.air(.045,.103,3300,470,.79,.37)
+        s.air(0,.136,210,2140,1.04)
+        s.air(.041,.116,2200,280,1.02,.37)
         if name=='string':
             s.crack(.011,.82)
-            add(.013,.137,.51,(545,226,.02))
+            add(.013,.101,.55,(290,370))
             add(.015,.09,.27,(958,512,.035))
         elif name=='whip':
             s.crack(.073,.64)
@@ -137,23 +149,24 @@ def make(name, heavy=False):
         for i in range(9 if name=='arc' else 15):
             t = (.12 if name=='arc' else .205)*(i/15)**1.28
             s.crack(t,rand(.35,1.12),1120)
-            add(t,.028,rand(.13,.46),(rand(1360,4900),175,.006))
+            add(t,.019,rand(.21,.68),(rand(670,1870),6100),.0002)
         add(.003,.235,.72,(170,920))
         if name=='bolt':
             s.body(.032,59,1.23,.63)
+            s.body(.106,45,.69,.51)
             add(.097,.66,1.16,(71,485))
             s.grit(.09,.38,18,530,.62)
         elif name=='coil':
-            s.air(0,.19,640,6600,.77)
+            s.air(0,.11,340,3600,.83)
     elif name in ('wave','surf'):
         s.body(.007,73,.93,.41)
         add(.003,.59,1.11,(84,685),.014)
         s.air(0,.57,275,1900,.9,.19)
-        add(.041,.85,.81,(980,9100),.048)
+        add(.04,.61,.65,(890,6200),.045)
         s.grit(.017,.66,95,3240,.3)
         for _ in range(38):
             f = rand(580,2900)
-            add(rand(.05,.67),.032,.095,(f,1.59*f,.009))
+            add(rand(.03,.55),.029,.19,(f*.8,f*1.72))
         if name=='surf':
             s.air(.15,.86,1480,160,.71)
             add(.32,1.14,.7,(590,6530),.064)
@@ -162,12 +175,15 @@ def make(name, heavy=False):
         s.grit(0,.24,14,1860,.24)
         s.air(.02,.57,1680,190,.8,.26)
         if name=='orb':
-            add(.006,.25,.57,(390,78,.04))
+            add(.006,.18,.68,(142,473))
             s.metal(.06,704,.083,.23)
         else:
-            for f in (268,277,520):
-                add(.01,.74,.17,(f*1.35,f*.42,.22),.067)
-            add(.013,.52,.75,(651,806),.058)
+            # Breath through a moving constriction, with short dry bone rattles.
+            add(.005,.41,.86,(168,340),.034)
+            add(.016,.39,.57,(788,1090),.055)
+            for t in [.008,.044,.083,.118]:
+                add(t,.048,.8,(412,894))
+                s.crack(t,.34,1600)
             if name=='raise':
                 for i in range(6):
                     t = .17+i*.079
@@ -195,7 +211,7 @@ def make(name, heavy=False):
         add(.001,length,.79,(87,400),length*.72,11)
         s.grit(.01,length*.79,28,2260,.14)
         if name=='summon':
-            add(.003,.43,.24,(421,116,.122),.079)
+            add(.003,.38,.63,(278,450),.089)
         if name in ('sync','awakening'):
             s.metal(.012,413,.09,length*.71)
             s.air(.04,length*.84,4510,750,.66,.8)
@@ -218,7 +234,12 @@ def make(name, heavy=False):
         s.body(.023,52,1.13,.92)
         add(.025,.79,.95,(51,259),.008)
         s.grit(.017,.41,21,1240,.44)
-    return s.render(heavy or name in ('quake','sync','awakening','reveal'))
+    y = s.render(heavy or name in ('quake','sync','awakening','reveal'))
+    if not heavy and name in ('arc','soul','orb','wave','wind','light','bolt','shell','fall'):
+        length = .36 if name in ('bolt','shell','wave') else .25
+        y = y[:round(length*rate)]
+        y[-2400:] *= np.linspace(1,0,2400)[:,None]**2
+    return y
 
 
 def build():

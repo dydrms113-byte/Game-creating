@@ -10,7 +10,7 @@ with sync_playwright() as p:
  t.wait_for_function('ready')
  t.evaluate('startRun()')
  t.evaluate('''()=>{
- if(soles.size!==276||Math.max(...soles.values())>.4)throw Error('missing pose')
+ if(soles.size!==69*4+D.heroes.length||D.heroes.some(h=>!soles.has("drive"+h.id))||Math.max(...soles.values())>.4)throw Error('missing pose')
  playing=true
  for(let id=0;id<21;id++){
  const u=create(2,id,D.slots[20])

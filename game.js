@@ -174,13 +174,12 @@ function hit(e,d,color,kind='impact',from=null){
  if(e.life<=0)return
  d*=time<e.mark?1.35:1
  if(e.prep)e.remaining-=d
- if(time>=(e.brace||0)||d>e.force){
- e.force=d;e.brace=time+.19
- }
+ const incoming=d
  d=abyssGuard(e,d)
+ reactToHit(e,kind,from,incoming,d<incoming)
  e.life-=d;e.flash=time+.105
  damageNumber(e,d)
- fx.push({pos:center(e),color,start:time,dur:.29,sparks:true})
+ if(!lessMotion.matches&&kind!=='fire')fx.push({pos:center(e),color,start:time,dur:.21,sparks:true})
  if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
 }
 function tick(dt){

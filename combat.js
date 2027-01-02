@@ -44,7 +44,7 @@ function attack(u,e){
  if(u.h)startMotion(u,!!special)
  const launch=releaseVoice(u,kind)
  if(launch)fx.push({foley:launch,start:time+(kind==='cut'?delay*.24:delay),dur:0,
-  x:u.pos[0],level:kind==='shell'?(u.h?.31:.18):special?.20:u.h?.13:.076})
+  x:u.pos[0],level:kind==='shell'?(u.h?.29:.18):special?.15:u.h?.105:.068})
  const flight=kind==='cut'?.09:kind==='arc'||kind==='bolt'?.105:.075+dist(u.pos,e.pos)/1150
  const baseRadius=u.ascended?(u.h.role===2?32:78):u.h?.role===0?56:u.h?.role===1?48:0
  const radius=special?(u.ascended?(u.id===7?175:138):u.h?115:u.id===7?89:58):baseRadius
@@ -285,11 +285,6 @@ function pose(u,id,size){
  const up=kind==='soul'||kind==='orb'||kind==='light'||kind==='bolt'
  c.translate(shift,age<0?0:-Math.sin(Math.PI*t)*(up?6:kind==='cut'?4:1))
  }
- if(time<u.brace){
- const t=1-(u.brace-time)/.19
- const strength=Math.min(1,.22+u.force/175)*(u.boss?.33:1)
- c.translate(-strength*11*Math.sin(Math.sqrt(clamp01(t))*Math.PI),-strength*6*Math.sin(Math.PI*t))
- }
  drawSprite(u,id,frame,size,offset)
  if(frame==='charge'&&!u.path){
  glow(size*.18,-size*.53,19,u.color+'bb')
@@ -304,7 +299,7 @@ function measurePoses(){
  buffer.width=buffer.height=128
  const g=buffer.getContext('2d',{willReadFrequently:true})
  for(let id=0;id<69;id++){
- for(let pose of ['s','charge','strike','recover']){
+ for(let pose of ['s','charge','strike','recover',...(id<21?['drive']:[])]){
  g.clearRect(0,0,128,128)
  tile(g,id,0,0,128,128,false,pose)
  const rgba=g.getImageData(0,0,128,128).data

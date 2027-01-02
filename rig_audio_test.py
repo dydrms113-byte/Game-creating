@@ -20,8 +20,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
         const tex=appearance(u).id
         time=0;u.wind=0;u.fire=.19
         startMotion(u,true)
-        for(const frame of phases){
-          time=({s:1,charge:.13,strike:.19+u.action.duration*.21,recover:.19+u.action.duration*.78})[frame]
+        for(const frame of ascended?phases:[...phases,'drive']){
+          time=({s:1,charge:.08,drive:.15,strike:.19+u.action.duration*.21,recover:.19+u.action.duration*.78})[frame]
           const pose=motionAt(u)
           if((pose?.frame||'s')!==frame)throw Error('phase')
           const rig=bindRig(tex,frame), state=stillPose(u)
@@ -38,7 +38,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
           frames++
         }
       }
-      return frames+' poses OK'
+      const mob={pos:[700,380],face:-1}
+      for(const kind of ['shell','wind','cut','arc','soul','fire','light']){
+        time+=1
+        reactToHit(mob,kind,[400,350],120,kind==='light')
+        time+=.035
+        const kick=recoilAt(mob,60)
+        if(!Number.isFinite(kick.x+kick.y+kick.angle))throw Error(kind)
+        if(kind==='cut'&&kick.x>=0||kind==='soul'&&kick.x<=0)throw Error('direction')
+        time+=.4
+        if(recoilAt(mob,60)||mob.pos[0]!==700||mob.pos[1]!==380)throw Error('drift')
+      }
+      return frames+' poses and recoil OK'
     }"""),flush=True)
     page.click('#sound')
     page.wait_for_function("audio.state==='running'")

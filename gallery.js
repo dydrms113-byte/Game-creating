@@ -35,6 +35,7 @@ const loaded=Promise.all(Object.entries(sheets).map(async ([name,img])=>{
 }))
 let stage=orbital,ready=false
 function tile(g,id,x,y,w,h,map=false,pose='s'){
+ if(!map&&pose==='drive')return driveTile(g,id,x,y,w,h)
  if(!map&&pose.startsWith('walk')){
  const atlas=sheets.walk,side=atlas.width/6
  g.drawImage(atlas,Number(pose.slice(4))*side+1,gaitRow(id)*side+1,side-2,side-2,x,y,w,h)

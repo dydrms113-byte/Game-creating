@@ -13,7 +13,7 @@ html = Path('screen.html').read_text().replace('/*HUD*/', Path('hud.css').read_t
 html = html.replace('/*DATA*/', Path('game-data.json').read_text())
 html = html.replace('/*ART*/', json.dumps(assets))
 scripts = (
-    "hud", "ritual", "atlas", "idle", "gait", "motion", "rig", "defeat", "sound",
+    "hud", "ritual", "atlas", "idle", "gait", "motion", "contact", "rig", "defeat", "sound",
     "depth", "siege", "arsenal", "transcend", "terrain", "effects", "lighting", "surge", "render",
     "combat", "gallery", "links", "saves", "lobby", "game",
 )
