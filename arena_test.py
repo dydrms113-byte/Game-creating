@@ -34,6 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
       }
     }""")
     saved=run('profile.run')
+    layout=run('JSON.stringify([D.slots,D.paths])')
     enc=None
     if len(sys.argv)>1:
         enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','image2pipe','-framerate','16','-i','-',
@@ -46,18 +47,24 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
     assert run("$('.squads').children.length===7")
     for mode in (0,1):
         click('.matchCard:nth-child(%d)'%(mode+1))
-        hold(35)
+        hold(13)
         click('#enterMatch')
         run('draw()')
-        hold(14)
+        hold(21)
         assert run("!activeRun&&!playing&&units.length===3&&units[0].ascended&&$('#matchDock').children.length===4")
+        assert run('JSON.stringify([D.slots,D.paths])')==layout
+        assert run('units.every(u=>arena.sites.includes(u.pos))&&arena.sites.length===(arena.mode?9:10)')
+        for site in (0,3,3,0):
+            page.mouse.click(*run('arena.sites[%d]'%site))
+        assert run('units[0].pos===arena.sites[0]&&!selected')
         click('#go')
         click('#pause')
         assert run('paused')
         click('#pause')
         click('#home')
         click('#stay')
-        for start,length in ([(0,76),(160,48)] if not mode else [(0,24),(110,56),(490,50)]):
+        assert run('arena.mode?arena.path.points.at(-1)[0]<150&&arena.enemyPath.points.at(-1)[0]>1290:arena.boss.path===arena.path&&dist(arena.boss.pos,[720,372])<60')
+        for start,length in ([(0,100),(194,42)] if not mode else [(0,36),(110,56),(552,52)]):
             run('start=>{while(!over&&arena.elapsed*16<start-.1)block()}',start)
             for _ in range(length):
                 if run('()=>{block();draw();return over}'):break
@@ -93,6 +100,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
     assert run('profile.run')==saved
     click('#launch')
     assert run('!arena&&activeRun&&wave===11&&expedition&&gold===503&&hp===14&&units[0].ascended&&shards()===60')
+    assert run('JSON.stringify([D.slots,D.paths])')==layout
     assert not errors,errors
     print('Special matches, first wins, defeats, draw, resume and persistence OK')
     b.close()

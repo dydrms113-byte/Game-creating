@@ -21,6 +21,7 @@ function paintBoard(){
  $('#region span').textContent=themes[stage][0]
  c=back.getContext('2d')
  c.setTransform(2,0,0,2,0,0)
+ if(arena){matchGround();c=ctx;return}
  tile(c,stage,0,63,1440,590,true)
  seed=stage+77
  // Bend both routes and their build sites together. Keep existing slot references.
@@ -113,7 +114,7 @@ canvas.onclick=e=>{
  if(skipClick)return
  if(skipCeremony()&&mode===null)return
  let p=worldPoint(e)
- let pos=D.slots.find(s=>dist(p,s)<30)||units.find(u=>dist(p,[u.pos[0],u.pos[1]-32])<23)?.pos
+ let pos=(arena?arena.sites:D.slots).find(s=>dist(p,s)<30)||units.find(u=>dist(p,[u.pos[0],u.pos[1]-32])<23)?.pos
  let unit=units.find(u=>u.pos===pos)
  if(unit){manual=true;selected=unit;mode=null;tip(unit.name+' · 사거리 '+unit.range+' · '+skillDetail(unit))}
  else if(pos&&mode!==null&&stock){
@@ -220,7 +221,7 @@ function appearance(u){
  const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
  const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id+(u.ascended?48:0):u.id+24+(u.t===1?8:0)
  const depth=1+(y-350)*.00025
- const size=(bad?(u.abyss?131:u.boss?104:u.elite?68:u.fast?46:55):u.pet?43:u.ascended?(u.id===0?131:111):hero?94:u.t?73:60)*depth
+ const size=(bad?(u===arena?.boss?166:u.abyss?131:u.boss?104:u.elite?68:u.fast?46:55):u.pet?43:u.ascended?(u.id===0?131:111):hero?94:u.t?73:60)*depth
  return {id,size}
 }
 function figure(u){
@@ -276,6 +277,8 @@ function draw(){
  c.fillStyle='rgba(5,10,35,'+(.58*Math.sin(phase*Math.PI))+')'
  c.fillRect(0,63,1440,590)
  }
+ if(arena)matchEffects()
+ else{
  weather()
  rune(1342,382,goods[profile.market.skin]?.color||'#34ebfb',true)
  for(let [x,y] of D.slots){
@@ -286,11 +289,12 @@ function draw(){
  let [x,y]=road[0];rune(x,y,'#ff6336');label(x,y+30,'입구 '+(i+1))
  }
  label(1355,442,'코어  '+hp)
+ }
  if(selected){
  let [x,y]=selected.pos;c.strokeStyle='#a5ffe5';c.lineWidth=2;oval(x,y,selected.range,selected.range,'#70ffcf22');c.stroke();glow(x,y,40,'#8dffeca8')
  }
  const ritual=fx.find(f=>f.ritual&&!f.compact&&!f.cancelled&&units.includes(f.unit)&&!playing&&dist(f.pos,f.unit.pos)<1)
- const actors=[...units,...enemies,...fx.filter(f=>f.pet)].filter(u=>u!==ritual?.unit&&visible(u)).sort((a,b)=>a.pos[1]-b.pos[1])
+ const actors=[...units,...enemies,...(arena?.mode?[...arena.gunners,...arena.rivals]:[]),...fx.filter(f=>f.pet)].filter(u=>u!==ritual?.unit&&visible(u)).sort((a,b)=>a.pos[1]-b.pos[1])
  illuminate()
  for(const f of fx)if(f.link)linkField(f)
  for(const u of actors){silhouette(u);if(u.ascended)ascensionRing(u)}
@@ -326,7 +330,7 @@ function draw(){
  for(const render of volumes)render(true)
  for(const f of fx)if(f.link)eruption(f,true)
  const labels=[]
- for(const u of actors)figureInfo(u,labels)
+ for(const u of actors)if(!arena?.gunners?.includes(u))figureInfo(u,labels)
  combatText(labels)
  for(const f of fx)if(f.link)drawLink(f)
  for(const u of actors)if(u.path)warning(u,appearance(u).size)

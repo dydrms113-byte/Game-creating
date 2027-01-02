@@ -37,16 +37,16 @@ function arenaLobby(mode=0,team=0){
 function prepareArena(mode,team){
  const a={mode,team,elapsed:0,kills:0,rivalKills:0,rivalHp:R.gate_hp,spent:0,rivalSpent:0,
   next:0,shot:0,sendAt:0,rivals:[],limit:arenaLimits[mode]}
+ matchField(a)
  startRun(null,mode?3:6,a)
  wave=mode?8:15
  const g=links[team]
  g.ids.forEach((id,i)=>{
-  const u=create(2,id,D.slots[[20,17,12][i]])
+  const u=create(2,id,a.sites[i])
   if(!i)empower(u)
  })
- selected=units[0]
- $('#matchBar').innerHTML='<strong>'+arenaNames[mode]+'</strong><b id="remaining"></b><div class="opponent"><span></span><i></i></div><b id="enemyStat"></b>'
- if(mode)$('#matchBar').insertAdjacentHTML('beforeend','<div id="aiLane" aria-label="AI 진영에 진입한 적의 위치"></div>')
+ selected=null
+ $('#matchBar').innerHTML='<strong>'+(mode?'천공 쌍교':'용암 봉인진')+'</strong><b id="remaining"></b><div class="opponent"><span></span><i></i></div><b id="enemyStat"></b>'
  const dock=$('#matchDock')
  dock.replaceChildren()
  units.forEach(u=>{
@@ -60,7 +60,7 @@ function prepareArena(mode,team){
   if(!playing||paused||over)return
   if(mode&&a.kills-a.spent>=4){
    a.spent+=4
-   a.rivals.push({life:330,progress:0,elite:true})
+   bridgeFoe(330,true)
    tip('정예병 출격 · 상대 코어에 도달하면 피해 4')
   }else if(!mode&&a.elapsed>=a.sendAt&&a.boss.life>0){
    a.sendAt=a.elapsed+12
@@ -81,8 +81,8 @@ function arenaStart(){
  if(!a.mode){
   count=1;spawn()
   const e=a.boss=enemies[0]
-  e.max=e.life=4400;e.v=14
-  e.left=e.path.total-e.path.d[4]
+  e.max=e.life=5900;e.v=22
+  e.path=a.path;e.left=e.path.total
   pathPosition(e)
   tip('장벽이 생기면 파쇄포를 사용하세요. 돌진 예고 중에는 궁극기로 차단하세요.')
  }else tip('적 4마리 처치마다 정예병 출격 가능 · 일반 적 통과 시 피해 2, 정예병은 4')
@@ -96,7 +96,7 @@ function arenaWave(dt){
  if(a.elapsed>=a.next){
   const life=110+Math.floor(a.elapsed/10)*25
   a.next+=Math.max(.66,1.15-.008*a.elapsed)
-  a.rivals.push({life,progress:0,elite:false})
+  bridgeFoe(life,false)
   arenaEnemy(life,false)
  }
  if(a.rivalKills-a.rivalSpent>=4&&a.elapsed>=a.sendAt){
@@ -105,10 +105,16 @@ function arenaWave(dt){
   tip('AI가 정예병을 보냈습니다. 궁극기로 저지하세요!')
  }
  const line=a.rivals
- for(const v of line)v.progress+=dt/(v.elite?9:8)
+ for(const v of line){
+  v.progress+=dt/(v.elite?9:8)
+  v.left=v.path.total*Math.max(0,1-v.progress)
+  v.stride=v.path.total-v.left
+  pathPosition(v)
+ }
  if(line.length&&a.elapsed>=a.shot){
   const target=line.reduce((x,y)=>x.progress>=y.progress?x:y)
   a.shot=a.elapsed+.25
+  rivalFire(a,target)
   target.life-=64
   if(target.life<=0){line.splice(line.indexOf(target),1);a.rivalKills++}
  }
@@ -121,7 +127,7 @@ function arenaEnemy(life,elite){
  count=1;spawn()
  const e=enemies.at(-1)
  e.elite=elite;e.fast=false;e.max=e.life=life
- e.left=Math.min(e.left,920);e.v=elite?102:115;e.dashed=true;e.pulse=Infinity
+ e.path=arena.path;e.left=e.path.total;e.v=e.path.total/(elite?9:8);e.dashed=true;e.pulse=Infinity
  pathPosition(e)
 }
 function matchLabel(el,text){
@@ -136,11 +142,6 @@ function arenaHUD(){
  const value=a.mode?a.rivalHp/R.gate_hp:e?Math.max(0,e.life/e.max):1
  meter.firstChild.style.width=value*100+'%'
  meter.lastChild.style.width=(!a.mode&&e?e.shield/(e.max*.22)*100:0)+'%'
- if(a.mode){
-  const track=$('#aiLane')
-  const icons=a.rivals.map(v=>'<i class="'+(v.elite?'heavy':'')+'" style="left:'+Math.floor(v.progress*100)+'%"></i>').join('')
-  if(track.dataset.line!==icons){track.innerHTML=icons;track.dataset.line=icons}
- }
  matchLabel($('#enemyStat'),a.mode?'AI '+a.rivalHp+' / 20　처치 '+a.kills+' : '+a.rivalKills:
   '체력 '+Math.ceil(value*100)+'%　장벽 '+(e?.phase||0)+' / 2')
  const action=$('#matchAction')
