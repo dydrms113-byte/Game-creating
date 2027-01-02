@@ -79,6 +79,13 @@ function heroBody(u,id,size,pose=null){
  drapery(u,state)
  c.restore()
  riggedPose(u,id,size,state,pose)
+ if(id===58){
+  const frame=pose?.frame||'s'
+  const n=lessMotion.matches?0:Math.max(8,Math.min(512,Math.round(size*Math.abs(c.getTransform().a))))
+  c.save();c.translate(-size/2,-size*(1-floorAt(frame,id)))
+  stormBody(c,frame,size,n?time:0,n)
+  c.restore()
+ }
  if(pose)return
  const {lift,seed,ship}=state
  const dy=lift*size/100

@@ -55,6 +55,10 @@ function stageSprite(id,x,y,size,alpha=1,face=1){
  if(auras[id])drawAura(c,id,size,lessMotion.matches?0:time)
  const {cv}=sprite(id,'s',id<32?360:400)
  c.drawImage(cv,-size/2,-size/2,size,size)
+ if(id===58){
+  c.translate(-size/2,-size/2)
+  stormBody(c,'s',size,lessMotion.matches?0:time)
+ }
  c.restore()
 }
 function ceremonyBanner(f,k){

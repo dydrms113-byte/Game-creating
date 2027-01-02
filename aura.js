@@ -100,3 +100,73 @@ function battleAura(u){
  drawAura(c,id,size*.89,t,power)
  c.restore()
 }
+
+// Zeus's current flows from the storm cloud through the belt and both arms.
+// Landmarks are in 180px atlas space. Keep the upper face and beard clear.
+const stormTracks={
+ s:[[151,93],[[78,99,60,91,77,80,73,69,90,64,98,74,111,78,123,90,137,85,151,93],
+ [79,97,96,94,91,87,105,83,121,90,113,105,88,111,77,125,64,128,87,146,115,141,132,126,124,110,141,101,151,93],
+ [76,70,52,76,44,88,61,85,53,106,69,116],[123,89,136,76,151,78,163,93,157,105]]],
+ charge:[[48,27],[[145,88,126,91,112,81,96,82,85,72,69,70,75,60,52,55,48,27],
+ [46,27,34,39,44,56,54,51,66,71,83,84,109,87,97,101,76,106,62,128,83,144,112,138,128,112,119,106,145,88],
+ [28,65,36,53,24,43,48,27,56,16,72,11],[86,72,98,80,92,91,111,86]]],
+ strike:[[148,68],[[50,93,64,88,59,75,73,72,80,85,98,93,112,87,119,79,131,81,148,68],
+ [48,93,54,107,71,98,89,99,77,112,54,116,39,132,65,145,92,138,108,121,98,113,116,93,136,90,148,68],
+ [49,94,37,85,46,72,65,63],[123,72,139,63,148,68,159,52,174,56]]],
+ recover:[[89,106],[[145,101,134,104,120,99,106,94,94,88,86,76,72,85,75,100,89,106],
+ [89,106,100,111,116,98,106,116,74,121,60,131,77,146,113,140,133,125,125,113,145,101],
+ [84,76,65,80,66,91,57,102,79,113],[91,106,101,97,113,98]]]
+}
+function stormBody(g,phase,size,clock=0,meshSize=0){
+ const [hand,tracks]=stormTracks[phase]
+ g.save();g.scale(size/180,size/180)
+ // Sample the inverse displacement grid immediately after skinMesh.
+ function point(x,y){
+  if(!meshSize)return [x,y]
+  const u=x*cells/180,v=y*cells/180,i=Math.floor(u),j=Math.floor(v)
+  const k=2*(j*vertices+i),w=u-i,h=v-j,b=k+2*vertices
+  const shift=d=>((1-h)*((1-w)*uv[k+d]+w*uv[k+d+2])+h*((1-w)*uv[b+d]+w*uv[b+d+2]))*180/meshSize
+  return [x-shift(0),y-shift(1)]
+ }
+ const surge=phase==='strike'||phase==='charge'
+ g.lineJoin='round';g.lineCap='round'
+ for(const [j,path] of tracks.entries()){
+  const weight=[.82,.64,.43,.46][j]
+  g.beginPath()
+  for(let i=0;i<path.length;i+=2){
+   const [x,y]=point(path[i],path[i+1])
+   if(!i){g.moveTo(x,y);continue}
+   const [a,b]=point(path[i-2],path[i-1])
+   // A cloud bank hides the return path, breaking the loop into forks.
+   if(j===1&&i===16){g.moveTo(x,y);continue}
+   const offset=Math.sin(clock*15+i*4+j)*.29
+   const kx=a*.68+x*.32+(b-y)*offset,ky=b*.68+y*.32+(x-a)*offset
+   g.lineTo(kx,ky)
+   if(i%6===2){
+    g.moveTo(kx,ky)
+    g.lineTo(kx+(y-b)*.39,ky+(a-x)*.39)
+    g.lineTo(kx+(y-b)*.62+(x-a)*.22,ky+(a-x)*.62+(y-b)*.22)
+    g.moveTo(kx,ky)
+   }
+   g.lineTo(a*.33+x*.67-(b-y)*offset*.42,b*.33+y*.67-(x-a)*offset*.42)
+   g.lineTo(x,y)
+  }
+  function stroke(width,colour){
+   g.lineWidth=width*weight;g.strokeStyle=colour;g.stroke()
+  }
+  stroke(12,'#136aff32');stroke(5,'#007cff85');stroke(2.25,'#36dcff');stroke(1.15,'#f6ffff')
+  if(clock){
+   g.setLineDash([10,45]);g.lineDashOffset=-clock*(surge?130:64)
+   stroke(1.65,'#ffffff');g.setLineDash([])
+  }
+ }
+ for(const [x,y,r] of [hand.concat(surge?19:10),[tracks[0][0],tracks[0][1],11]]){
+  const [a,b]=point(x,y)
+  const light=g.createRadialGradient(a,b,0,a,b,r)
+  light.addColorStop(0,surge?'#ffffff':'#fffbd4')
+  light.addColorStop(.26,surge?'#a1faffee':'#78eaff88')
+  light.addColorStop(1,'#007fff00')
+  g.fillStyle=light;g.fillRect(a-r,b-r,2*r,2*r)
+ }
+ g.restore()
+}
