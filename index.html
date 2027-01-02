@@ -4088,7 +4088,7 @@ function visible(u){
 // Equipment coordinates are measured on 240px idle portraits. The same layer
 // is baked into the idle mesh, so every ornament follows its underlying cloth.
 function insignia(g,id,n,phase){
- if(![0,1,2,3,7,9,10,20,48,49,50,51,55,57,58,68].includes(id))return
+ if(![0,1,2,3,7,8,9,10,11,13,20,48,49,50,51,55,56,57,58,59,61,68].includes(id))return
  g.save()
  g.scale(n/240,n/240)
  g.globalCompositeOperation='source-atop'
@@ -4129,6 +4129,42 @@ function insignia(g,id,n,phase){
   m.addColorStop(0,'#ffffff');m.addColorStop(.38,col);m.addColorStop(1,'#23122c')
   path('M-7 0A7 7 0 1 0 7 0A7 7 0 1 0 -7 0',m)
   g.restore()
+ }
+ // Shield rims, pauldrons and hammer heads in the 180px pose proof.
+ const guardianFit={
+  11:[[62,122,-67,1,99,36],[48,131,-46,.86,85,49],[43,106,-53,.78,81,60],[60,113,-55,.98,120,54],[53,129,-46,.8,82,53]],
+  59:[[74,116,-68,.69,100,61],[72,112,-69,.66,87,54],[52,111,-63,.54,98,71],[62,120,-61,.63,100,70]],
+  8:[[81,86,-16,1,105,125],[92,91,-41,.87,96,122],[78,95,19,.82,87,116],[86,99,-7,.93,98,122],[86,100,27,.8,96,121]],
+  56:[[92,75,-9,.75,143,84],[95,68,-16,.71,148,84],[72,78,10,.61,126,94],[78,67,18,.65,140,85]],
+  13:[[150,65,41,1,86,66],[49,25,-42,.85,93,105],[150,132,22,.95,100,76],[145,148,21,.92,103,101],[147,54,33,.82,93,104]],
+  61:[[89,89,-10,.8,87,59],[50,14,25,.78,83,56],[151,73,5,.8,85,77],[81,119,44,.76,103,75]]
+ }
+ if(guardianFit[id]){
+  const [x,y,deg,k,bx,by]=guardianFit[id][phase==='drive'?4:phaseColumn[phase]]
+  const hero=id%48,asc=id>=48
+  g.scale(4/3,4/3)
+  g.save();g.translate(x,y);g.rotate(deg*Math.PI/180);g.scale(k,k)
+  if(hero===11){
+   // Leave the original owl visible inside the double rim.
+   g.scale(1,.77)
+   for(const side of [-1,1]){
+    g.save();g.scale(side,1)
+    path('M31 -16 Q44 0 31 16 L29 10 Q36 0 29 -10Z',gold(-15,30))
+    jewel(35,0,4.4,asc?'#38ffdc':'#3570f5')
+    g.restore()
+   }
+  }else if(hero===8){
+   path('M-13 5Q-11 -13 3 -10L12 1 1 9Z','#224381',gold(-10,19),2)
+   path('M0 -9Q5 -6 1 0C6 -9 12 -2 5 1Q6 -3 2 1L4 5 0 3 -4 5 -2 1Q-6 -3 -5 1C-12 -2 -6 -9 -1 0Q-5 -6 0 -9Z',gold(-9,14),'#703615',.65)
+  }else{
+   path('M-10 -9L0 -13 10 -9 10 9 0 13 -10 9Z','#173956','#b6e7ff',1.4)
+   path('M-1 -10V10 M-1 -3L6 -8 M-1 4L-7 -2',null,'#20beff',5)
+   path('M-1 -10V10 M-1 -3L6 -8 M-1 4L-7 -2',null,'#f0ffff',1.8)
+  }
+  g.restore()
+  jewel(bx,by,asc?4.7:5.5,hero===11?'#1cdebf':hero===8?'#455bff':'#29ceff')
+  g.restore()
+  return
  }
  // Local anchors measured in the 180px pose contact sheet. Normal heroes
  // have a separate drive frame. Ascended heroes use four poses.
@@ -4259,6 +4295,9 @@ function finishGear(g,id,n,phase){
 
 // Rear layers only. Reuse the same silhouettes in cards and the fusion scene.
 const auras={
+ 59:{ink:'#48ffe2',light:'#fff6bf',core:'#009985'},
+ 56:{ink:'#ffd87b',light:'#fff9dd',core:'#6366ea'},
+ 61:{ink:'#47ceff',light:'#d4feff',core:'#2460f2'},
  50:{ink:'#bc62ff',light:'#f6daff',core:'#6a15fd'},
  57:{ink:'#ff4b20',light:'#fff394',core:'#c6120d'},
  58:{ink:'#46caff',light:'#fff8c4',core:'#255cff'}
@@ -4313,6 +4352,46 @@ function auraLayer(id){
    trace('M18 -18Q29 -40 23 -50Q36 -36 18 -18Z',null,0,'#ff8431',3)
    trace('M50 -30Q58 -42 56 -48Q61 -42 50 -30Z',null,0,'#ff7223',2)
    trace('M24 23 Q53 4 57 -9 Q41 4 36 1Z','#ffba39',1,'#ff330a',3)
+   g.restore()
+  }
+ }else if(id===59){
+  // Aegis, with mirrored olive branches framing the owl.
+  trace('M0 -56L45 -34 48 3Q41 35 0 53Q-41 35 -48 3L-45 -34Z','#73ffe2',1.7,'#05625e55',4)
+  trace('M0 -50L41 -30 43 2Q38 32 0 49Q-38 32 -43 2L-41 -30Z','#fff4ba',.9)
+  for(const sign of [-1,1]){
+   g.save();g.scale(sign,1)
+   trace('M27 37Q62 12 50 -32','#ffea99',1.3)
+   for(let j=0;j<6;j++){
+    g.save();g.translate(37+15*Math.sin(.45+j*.39),27-j*11);g.rotate(.72-j*.17)
+    trace('M0 0Q-3 -7 5 -14Q7 -5 0 0Z','#fff1af',.7,'#44dcb7',1.6)
+    g.restore()
+   }
+   g.restore()
+  }
+  trace('M0 -61L5 -52 0 -43 -5 -52Z','#fff6cd',1,'#48fee3',3)
+ }else if(id===56){
+  // Cathedral lancets and a lily finial.
+  for(const sign of [-1,1]){
+   g.save();g.scale(sign,1)
+   for(const [x,y] of [[46,-19],[35,-34],[22,-45]]){
+    trace('M'+(x-10)+' 28V'+(y+14)+'L'+x+' '+y+'L'+(x+10)+' '+(y+14)+'V26','#ffe0a2',1.1,'#7283ff55',3)
+    trace('M'+x+' '+(y-4)+'v21m-5 -12h10','#fff6cc',1.4,0,3)
+   }
+   g.restore()
+  }
+  trace('M0 -62Q9 -56 2 -46C10 -62 21 -48 10 -45Q12 -52 4 -45L7 -40H-7L-4 -45Q-12 -52 -10 -45C-21 -48 -10 -62 -2 -46Q-9 -56 0 -62Z','#fffcd7',1,'#ffc550',3)
+ }else if(id===61){
+  ring(49,'#89eaff',1.3);ring(38,'#37a1ff',.9)
+  for(let i=0;i<12;i++){
+   g.save();g.rotate(i*Math.PI/6)
+   trace(i%2?'M-3 -47L3 -42 -3 -39V-47':'M0 -48V-40M0 -44L-4 -47M0 -44L4 -47','#cbfaff',1.4,0,2)
+   g.restore()
+  }
+  for(const sign of [-1,1]){
+   g.save();g.scale(sign,1)
+   const d='M28 -51L49 -31 42 -29 58 -7 49 -11 56 12 42 -7 47 -6 32 -33 39 -32Z'
+   trace(d,'#a7faff',1,'#0e8cff',5)
+   trace('M37 -44L45 -32 38 -31 52 -11','#f3ffff',1.5)
    g.restore()
   }
  }else{
@@ -4731,7 +4810,9 @@ function tile(g,id,x,y,w,h,map=false,pose='s'){
  const n=map?2:4,rows=map?2:3,im=sheets[(map?'m':pose)+Math.floor(id/(n*rows))]
  if(!im?.naturalWidth)return
  const sw=im.width/n,sh=im.height/rows,pad=map?3:1
- g.drawImage(im,id%n*sw+pad,Math.floor(id/n)%rows*sh+pad,sw-pad*2,sh-pad*2,x,y,w,h)
+ // The edge of Lu Bu's cape spills onto Joan's tile in two poses.
+ const fraction=!map&&id===8&&(pose==='s'||pose==='recover')?.97:1
+ g.drawImage(im,id%n*sw+pad,Math.floor(id/n)%rows*sh+pad,(sw-pad*2)*fraction,sh-pad*2,x,y,w*fraction,h)
 }
 const portraitCache=new Map()
 function heroCard(g,id,n){

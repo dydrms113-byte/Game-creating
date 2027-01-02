@@ -53,7 +53,9 @@ function tile(g,id,x,y,w,h,map=false,pose='s'){
  const n=map?2:4,rows=map?2:3,im=sheets[(map?'m':pose)+Math.floor(id/(n*rows))]
  if(!im?.naturalWidth)return
  const sw=im.width/n,sh=im.height/rows,pad=map?3:1
- g.drawImage(im,id%n*sw+pad,Math.floor(id/n)%rows*sh+pad,sw-pad*2,sh-pad*2,x,y,w,h)
+ // The edge of Lu Bu's cape spills onto Joan's tile in two poses.
+ const fraction=!map&&id===8&&(pose==='s'||pose==='recover')?.97:1
+ g.drawImage(im,id%n*sw+pad,Math.floor(id/n)%rows*sh+pad,(sw-pad*2)*fraction,sh-pad*2,x,y,w*fraction,h)
 }
 const portraitCache=new Map()
 function heroCard(g,id,n){

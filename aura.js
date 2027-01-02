@@ -1,5 +1,8 @@
 // Rear layers only. Reuse the same silhouettes in cards and the fusion scene.
 const auras={
+ 59:{ink:'#48ffe2',light:'#fff6bf',core:'#009985'},
+ 56:{ink:'#ffd87b',light:'#fff9dd',core:'#6366ea'},
+ 61:{ink:'#47ceff',light:'#d4feff',core:'#2460f2'},
  50:{ink:'#bc62ff',light:'#f6daff',core:'#6a15fd'},
  57:{ink:'#ff4b20',light:'#fff394',core:'#c6120d'},
  58:{ink:'#46caff',light:'#fff8c4',core:'#255cff'}
@@ -54,6 +57,46 @@ function auraLayer(id){
    trace('M18 -18Q29 -40 23 -50Q36 -36 18 -18Z',null,0,'#ff8431',3)
    trace('M50 -30Q58 -42 56 -48Q61 -42 50 -30Z',null,0,'#ff7223',2)
    trace('M24 23 Q53 4 57 -9 Q41 4 36 1Z','#ffba39',1,'#ff330a',3)
+   g.restore()
+  }
+ }else if(id===59){
+  // Aegis, with mirrored olive branches framing the owl.
+  trace('M0 -56L45 -34 48 3Q41 35 0 53Q-41 35 -48 3L-45 -34Z','#73ffe2',1.7,'#05625e55',4)
+  trace('M0 -50L41 -30 43 2Q38 32 0 49Q-38 32 -43 2L-41 -30Z','#fff4ba',.9)
+  for(const sign of [-1,1]){
+   g.save();g.scale(sign,1)
+   trace('M27 37Q62 12 50 -32','#ffea99',1.3)
+   for(let j=0;j<6;j++){
+    g.save();g.translate(37+15*Math.sin(.45+j*.39),27-j*11);g.rotate(.72-j*.17)
+    trace('M0 0Q-3 -7 5 -14Q7 -5 0 0Z','#fff1af',.7,'#44dcb7',1.6)
+    g.restore()
+   }
+   g.restore()
+  }
+  trace('M0 -61L5 -52 0 -43 -5 -52Z','#fff6cd',1,'#48fee3',3)
+ }else if(id===56){
+  // Cathedral lancets and a lily finial.
+  for(const sign of [-1,1]){
+   g.save();g.scale(sign,1)
+   for(const [x,y] of [[46,-19],[35,-34],[22,-45]]){
+    trace('M'+(x-10)+' 28V'+(y+14)+'L'+x+' '+y+'L'+(x+10)+' '+(y+14)+'V26','#ffe0a2',1.1,'#7283ff55',3)
+    trace('M'+x+' '+(y-4)+'v21m-5 -12h10','#fff6cc',1.4,0,3)
+   }
+   g.restore()
+  }
+  trace('M0 -62Q9 -56 2 -46C10 -62 21 -48 10 -45Q12 -52 4 -45L7 -40H-7L-4 -45Q-12 -52 -10 -45C-21 -48 -10 -62 -2 -46Q-9 -56 0 -62Z','#fffcd7',1,'#ffc550',3)
+ }else if(id===61){
+  ring(49,'#89eaff',1.3);ring(38,'#37a1ff',.9)
+  for(let i=0;i<12;i++){
+   g.save();g.rotate(i*Math.PI/6)
+   trace(i%2?'M-3 -47L3 -42 -3 -39V-47':'M0 -48V-40M0 -44L-4 -47M0 -44L4 -47','#cbfaff',1.4,0,2)
+   g.restore()
+  }
+  for(const sign of [-1,1]){
+   g.save();g.scale(sign,1)
+   const d='M28 -51L49 -31 42 -29 58 -7 49 -11 56 12 42 -7 47 -6 32 -33 39 -32Z'
+   trace(d,'#a7faff',1,'#0e8cff',5)
+   trace('M37 -44L45 -32 38 -31 52 -11','#f3ffff',1.5)
    g.restore()
   }
  }else{

@@ -1,7 +1,7 @@
 // Equipment coordinates are measured on 240px idle portraits. The same layer
 // is baked into the idle mesh, so every ornament follows its underlying cloth.
 function insignia(g,id,n,phase){
- if(![0,1,2,3,7,9,10,20,48,49,50,51,55,57,58,68].includes(id))return
+ if(![0,1,2,3,7,8,9,10,11,13,20,48,49,50,51,55,56,57,58,59,61,68].includes(id))return
  g.save()
  g.scale(n/240,n/240)
  g.globalCompositeOperation='source-atop'
@@ -42,6 +42,42 @@ function insignia(g,id,n,phase){
   m.addColorStop(0,'#ffffff');m.addColorStop(.38,col);m.addColorStop(1,'#23122c')
   path('M-7 0A7 7 0 1 0 7 0A7 7 0 1 0 -7 0',m)
   g.restore()
+ }
+ // Shield rims, pauldrons and hammer heads in the 180px pose proof.
+ const guardianFit={
+  11:[[62,122,-67,1,99,36],[48,131,-46,.86,85,49],[43,106,-53,.78,81,60],[60,113,-55,.98,120,54],[53,129,-46,.8,82,53]],
+  59:[[74,116,-68,.69,100,61],[72,112,-69,.66,87,54],[52,111,-63,.54,98,71],[62,120,-61,.63,100,70]],
+  8:[[81,86,-16,1,105,125],[92,91,-41,.87,96,122],[78,95,19,.82,87,116],[86,99,-7,.93,98,122],[86,100,27,.8,96,121]],
+  56:[[92,75,-9,.75,143,84],[95,68,-16,.71,148,84],[72,78,10,.61,126,94],[78,67,18,.65,140,85]],
+  13:[[150,65,41,1,86,66],[49,25,-42,.85,93,105],[150,132,22,.95,100,76],[145,148,21,.92,103,101],[147,54,33,.82,93,104]],
+  61:[[89,89,-10,.8,87,59],[50,14,25,.78,83,56],[151,73,5,.8,85,77],[81,119,44,.76,103,75]]
+ }
+ if(guardianFit[id]){
+  const [x,y,deg,k,bx,by]=guardianFit[id][phase==='drive'?4:phaseColumn[phase]]
+  const hero=id%48,asc=id>=48
+  g.scale(4/3,4/3)
+  g.save();g.translate(x,y);g.rotate(deg*Math.PI/180);g.scale(k,k)
+  if(hero===11){
+   // Leave the original owl visible inside the double rim.
+   g.scale(1,.77)
+   for(const side of [-1,1]){
+    g.save();g.scale(side,1)
+    path('M31 -16 Q44 0 31 16 L29 10 Q36 0 29 -10Z',gold(-15,30))
+    jewel(35,0,4.4,asc?'#38ffdc':'#3570f5')
+    g.restore()
+   }
+  }else if(hero===8){
+   path('M-13 5Q-11 -13 3 -10L12 1 1 9Z','#224381',gold(-10,19),2)
+   path('M0 -9Q5 -6 1 0C6 -9 12 -2 5 1Q6 -3 2 1L4 5 0 3 -4 5 -2 1Q-6 -3 -5 1C-12 -2 -6 -9 -1 0Q-5 -6 0 -9Z',gold(-9,14),'#703615',.65)
+  }else{
+   path('M-10 -9L0 -13 10 -9 10 9 0 13 -10 9Z','#173956','#b6e7ff',1.4)
+   path('M-1 -10V10 M-1 -3L6 -8 M-1 4L-7 -2',null,'#20beff',5)
+   path('M-1 -10V10 M-1 -3L6 -8 M-1 4L-7 -2',null,'#f0ffff',1.8)
+  }
+  g.restore()
+  jewel(bx,by,asc?4.7:5.5,hero===11?'#1cdebf':hero===8?'#455bff':'#29ceff')
+  g.restore()
+  return
  }
  // Local anchors measured in the 180px pose contact sheet. Normal heroes
  // have a separate drive frame. Ascended heroes use four poses.
