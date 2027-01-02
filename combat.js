@@ -50,10 +50,15 @@ function attack(u,e){
  const radius=special?(u.ascended?(u.id===7?175:138):u.h?115:u.id===7?89:58):baseRadius
  const power=special?(u.ascended?3.4:u.h?2.6:1.85):1
  const name=special?(u.h?u.h.skill:eliteArts[u.id]):''
- projectile(u,e,kind,u.damage*power,delay,flight,{radius,special:name,caster:u})
+ const battery=u.h&&u.id===7&&u.ascended&&!lessMotion.matches?
+  commandArt[55].ports.map((_,i)=>commandPort(u,i)):null
+ projectile(u,e,kind,u.damage*power,delay,flight,{radius,special:name,caster:u,battery})
  if(special&&u.ascended)launchLink(u,e)
  if(special)followThrough(u,e,delay,flight)
- if(kind==='shell'&&u.h)flare(8,[u.pos[0]+u.face*(u.ascended?61:42),u.pos[1]-32],u.ascended?87:53,.18,u.face,delay)
+ if(kind==='shell'&&u.h){
+  const ports=battery||[heroSocket(u)]
+  ports.forEach((p,i)=>flare(8,p,battery?44:50,.14,i<2?u.face:-u.face,delay+i*flight*.075))
+ }
  if(u.ascended)extraShots(u,e,special,delay,flight)
  u.next=time+u.rate*(time<u.haste?.62:1)
 }
@@ -181,6 +186,7 @@ function drawEffect(f,k){
 
  return
  }
+ if(f.battery)imperialVolley(f,k)
  const [a,b]=f.from,kind=f.kind,dx=x-a,dy=y-b,angle=Math.atan2(dy,dx)
  c.globalAlpha=1-.35*k
  const weight=f.tier===3?1.45:f.tier===2?1:f.tier===1?.77:.56
@@ -270,6 +276,7 @@ function poseFrame(u){
  return 's'
 }
 function pose(u,id,size){
+ if(commandArt[id])return drawSprite(u,id,'s',size,0)
  const motion=u.h&&motionAt(u)
  if(motion)return animateHero(u,id,size,motion)
  if(u.h)return heroBody(u,id,size)

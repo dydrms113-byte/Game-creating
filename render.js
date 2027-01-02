@@ -101,9 +101,9 @@ function drawSprite(u,id,phase,size,offset){
 }
 function silhouette(u){
  const {size,id}=appearance(u)
- const phase=poseFrame(u)
+ const phase=commandArt[id]?'s':poseFrame(u)
  const {mask,foot}=sprite(id,phase,Math.max(1,Math.round(size*canvas.width/1440*camera.zoom)))
- const pose=u.h&&motionAt(u),face=u.face||1
+ const pose=u.h&&!commandArt[id]&&motionAt(u),face=u.face||1
  const airborne=u.h&&stillPose(u).flying
  const recoil=u.path&&recoilAt(u,size)
  const rise=(recoil?-recoil.y:0)+(pose?Math.max(0,-pose.y):0)+(airborne?8:0)

@@ -221,7 +221,7 @@ function appearance(u){
  const [x,y]=u.pos,bad=!!u.path,hero=u.t===2
  const id=bad?(u.boss?(wave===5?42:43):u.festival?44+stage-12:u.fast?23:22):u.pet?21:hero?u.id+(u.ascended?48:0):u.id+24+(u.t===1?8:0)
  const depth=1+(y-350)*.00025
- const size=(bad?(u===arena?.boss?166:u.abyss?131:u.boss?104:u.elite?68:u.fast?46:55):u.pet?43:u.ascended?(u.id===0?131:111):hero?94:u.t?73:60)*depth
+ const size=(commandArt[id]?.size??(bad?(u===arena?.boss?166:u.abyss?131:u.boss?104:u.elite?68:u.fast?46:55):u.pet?43:u.ascended?(u.id===0?131:111):hero?94:u.t?73:60))*depth
  return {id,size}
 }
 function figure(u){

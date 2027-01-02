@@ -16,3 +16,5 @@
 - events.js에 축제 임무 4종, 전장별 첫 방어 보상, 별조각 상점과 장착이 있다. saves.js에서 이전 프로필에 빈 market을 붙인다. 별조각은 최고 기록과 완료 임무에서 영구 소장품 가격을 차감한 값이다. 기존 상품 ID와 가격 변경 시 마이그레이션 필요. 물자는 새 전투에만 적용한다. 최신 무음 시연은 python3 event_test.py /workspace/Rift-Watch-Festival.mp4 로 재현한다.
 - 사용자 요청은 달력 축제보다 보스 토벌과 대전처럼 승리 조건 자체가 다른 이벤트에 중점을 둔다. arena.js에서 40초 심연 군주 토벌과 60초 오프라인 AI 대전을 관리한다. 전용 분대·궁극기·장벽 파쇄포·정예병 출격을 사용한다. 모드별 첫 승리 30 별조각, profile.arena에 최고 기록 저장. 기존 원정 체크포인트와 분리. python3 arena_test.py /workspace/Rift-Watch-Arena.mp4 로 무음 시연을 재현한다.
 - 특별전 두 맵은 battlefields.js에서 독립된 경로와 배치 지점을 생성한다. 용암 봉인진(art/caldera.png)은 중앙 보스 순환과 돌진 경고선, 천공 쌍교(art/skybridge.png)는 양방향 진격과 실제 AI 사격 표시가 있다. 원정 D.slots, D.paths는 건드리지 않는다. 최신 시연은 python3 arena_test.py /workspace/Rift-Watch-New-Maps.mp4 이다. 조별 난이도 조정은 남아 있다.
+
+- 나폴레옹(7, 55)은 군마와 황금 대포 4문의 포격의 황제, 이순신(0, 48)은 청룡과 거북선의 거북선 제독으로 개편했다. art/emperor.png와 art/admiral.png에 각각 일반형과 초월형을 보관한다. commanders.js에서 고정 원화 범위와 포구 위치를 지정한다. 추가 탄도는 시각 효과이며 피해 판정은 유지한다. python3 commander_test.py /workspace/Rift-Watch-Commanders.mp4 로 도감과 전투를 확인한다. 다음 후보는 관우이며 작은 화면에서 초월형을 윤곽만으로 구분할 수 있게 한다.

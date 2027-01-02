@@ -9,7 +9,7 @@ const ascensions=[
  ['황금 동력로','영구 기관','공격 간격 25% 단축'],
  ['천문 관측자','별의 궤도','일반 공격에도 주변 피해'],
  ['운룡 군사','빙결진','고유기로 주변 적 2초 감속'],
- ['황제의 포대','융단 폭격','고유기 폭발 반경 175'],
+ ['포격의 황제','융단 폭격','고유기 폭발 반경 175'],
  ['백마의 성녀','은총','웨이브 방어 시 코어 체력 1 회복'],
  ['진홍의 투신','파군','보스에게 피해 65% 증가'],
  ['천공의 왕','천둥 봉인','고유기로 적 0.6초 기절'],
@@ -66,13 +66,13 @@ function extraShots(u,e,special,delay,flight){
  const id=u.id
  function fire(kind,n,power,target=e){
  const side=n%2?1:-1
- const from=[u.pos[0]+u.face*(id===0?37:19),u.pos[1]-31+side*9]
+ const from=id===0?commandPort(u,n):[u.pos[0]+u.face*19,u.pos[1]-31+side*9]
  projectile(u,target,kind,u.damage*power,delay+n*.095,flight,{from,redirect:true,radius:id===0?58:0})
  }
  if(id===0){
  for(let j=1;j<=2;j++){
  fire('shell',j,special?.95:.63)
- flare(8,[u.pos[0]+u.face*53,u.pos[1]-26+j*6],59,.125,u.face,delay+j*.095)
+ flare(8,commandPort(u,j),41,.125,u.face,delay+j*.095)
  }
  }
  if(id===1)enemies.filter(v=>v!==e&&v.life>0&&dist(v.pos,e.pos)<142).slice(0,2)

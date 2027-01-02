@@ -146,13 +146,15 @@ function showcaseRitual(f,k){
  c.rotate(-a);line([[0,-68],[5,-57],[0,-47],[-5,-57]],1,ink,ink)
  }
  c.restore()
- stageSprite(id,x,y,((1-entry)*(exalt?94:73)*camera.zoom+entry*size)*(1-.4*flare),1-flare,exalt?f.unit.face||1:1)
+ if(commandArt[id])stageSprite(id,720,311,205,1-flare)
+ else stageSprite(id,x,y,((1-entry)*(exalt?94:73)*camera.zoom+entry*size)*(1-.4*flare),1-flare,exalt?f.unit.face||1:1)
  })
  }else{
  const size=appearance(f.unit).size*camera.zoom
  const endY=dy-size*(.5-soles.get('s'+f.id))
  const y=311+37*(1-reveal)+Math.sin(k*13)*3
- stageSprite(f.id,720+(dx-720)*returning,y+(endY-y)*returning,
+ if(commandArt[f.id])stageSprite(f.id,720,311,exalt?332:280,alpha)
+ else stageSprite(f.id,720+(dx-720)*returning,y+(endY-y)*returning,
  (exalt?318:266)*(.6+.4*reveal)*(1-returning)+size*returning,1-flare*.85,f.unit.face||1)
  }
  if(flare>0){
