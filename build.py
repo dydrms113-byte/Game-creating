@@ -15,7 +15,7 @@ html = html.replace('/*ART*/', json.dumps(assets))
 scripts = (
     "hud", "ritual", "atlas", "idle", "gait", "motion", "contact", "rig", "defeat", "sound",
     "depth", "siege", "arsenal", "transcend", "terrain", "effects", "lighting", "surge", "render",
-    "commanders", "combat", "gallery", "links", "events", "saves", "lobby", "campaign", "arena", "battlefields", "game",
+    "combat", "gallery", "links", "events", "saves", "lobby", "campaign", "arena", "battlefields", "game",
 )
 html = html.replace('/*GAME*/', "\n".join(Path(name + ".js").read_text() for name in scripts))
 html = html.replace('/*CUES*/{}', Path('art/cues.json').read_text())

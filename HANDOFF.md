@@ -17,5 +17,4 @@
 - 사용자 요청은 달력 축제보다 보스 토벌과 대전처럼 승리 조건 자체가 다른 이벤트에 중점을 둔다. arena.js에서 40초 심연 군주 토벌과 60초 오프라인 AI 대전을 관리한다. 전용 분대·궁극기·장벽 파쇄포·정예병 출격을 사용한다. 모드별 첫 승리 30 별조각, profile.arena에 최고 기록 저장. 기존 원정 체크포인트와 분리. python3 arena_test.py /workspace/Rift-Watch-Arena.mp4 로 무음 시연을 재현한다.
 - 특별전 두 맵은 battlefields.js에서 독립된 경로와 배치 지점을 생성한다. 용암 봉인진(art/caldera.png)은 중앙 보스 순환과 돌진 경고선, 천공 쌍교(art/skybridge.png)는 양방향 진격과 실제 AI 사격 표시가 있다. 원정 D.slots, D.paths는 건드리지 않는다. 최신 시연은 python3 arena_test.py /workspace/Rift-Watch-New-Maps.mp4 이다. 조별 난이도 조정은 남아 있다.
 
-- 나폴레옹(7, 55)은 군마와 황금 대포 4문의 포격의 황제, 이순신(0, 48)은 청룡과 거북선의 거북선 제독으로 개편했다. art/emperor.png와 art/admiral.png에 각각 일반형과 초월형을 보관한다. commanders.js에서 고정 원화 범위와 포구 위치를 지정한다. 추가 탄도는 시각 효과이며 피해 판정은 유지한다. python3 commander_test.py /workspace/Rift-Watch-Commanders.mp4 로 도감과 전투를 확인한다. 다음 후보는 관우이며 작은 화면에서 초월형을 윤곽만으로 구분할 수 있게 한다.
-- 관우(3, 51)는 적토마와 청룡, 테슬라(1, 49)는 쌍코일, 프랑켄슈타인(20, 68)은 등불과 골렘으로 변경했다. art/guanyu.png, art/tesla.png, art/victor.png와 commanders.js를 함께 관리한다. motion.js의 heroSocket에서 양쪽 공격 방향에 따라 효과 시작점을 계산한다. python3 commander_test.py /workspace/Rift-Watch-Heroes.mp4 실행 시 다섯 영웅의 일반형과 초월형을 검사하고 시연 영상 및 초월 3명과 일반 2명을 배치한 Rift-Watch-Squad.png를 저장한다. 테스트용 배치와 진행 데이터는 플레이어 저장 파일과 분리되어 있다.
+- 영웅 그림체 기준은 2317e6b의 큰 얼굴과 짧은 팔다리, 귀여운 표정, 맵에 어울리는 색감이다. 나폴레옹 등 5명의 일반형과 초월형을 이 버전으로 복원했다. 이후 개선은 얼굴 크기와 기존 비율을 유지하고 갑옷 장식과 화질에 집중한다.
