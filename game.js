@@ -139,6 +139,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(inLobby()){escap
 $('#speed').onclick=()=>{$('#speed').textContent=(speed=3-speed)+'×'}
 $('#pause').onclick=()=>{paused=!paused;refresh()}
 $('#go').onclick=()=>{
+ if(arena)return arenaStart()
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
@@ -177,15 +178,21 @@ function hit(e,d,color,kind='impact',from=null){
   e.nextSpark=time+.085
   fx.push({pos:center(e),color:incoming>d?'#83edff':color,start:time,dur:.21,sparks:true})
  }
- if(e.life<=0){if(e.festival)festivalKills++;gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
+ if(e.life<=0){if(arena)arena.kills++;if(e.festival)festivalKills++;gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
 }
 function tick(dt){
  time+=dt
- if(playing&&count&&time>=spawnAt)spawn()
+ if(playing&&arena)arenaWave(dt)
+ else if(playing&&count&&time>=spawnAt)spawn()
  for(let e of enemies){
  if(e.life<=0)continue
  encounter(e);moveEnemy(e,dt);if(e.life<=0)continue
- if(e.left<=0){breached=true;e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
+ if(e.left<=0){
+ if(arena){
+  if(!arena.mode)return arenaEnd(-1,'보스가 코어에 도달했습니다.')
+  e.life=0;hp=Math.max(0,hp-(e.elite?4:2));refresh();continue
+ }
+ breached=true;e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
  pathPosition(e)
  }
  enemies.sort((a,b)=>a.left-b.left)
@@ -195,6 +202,7 @@ function tick(dt){
  }
  combatStep(dt)
  for(let i=enemies.length-1;i>=0;i--)if(enemies[i].life<=0)enemies.splice(i,1)
+ if(playing&&arena)return arenaCheck()
  if(playing&&!count&&!enemies.length){
  playing=false
  for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet||fx[i].link)fx.splice(i,1)
@@ -254,7 +262,7 @@ function figureInfo(u,labels){
 }
 function draw(){
  if(!ready)return
- skillFill();linkClock()
+ skillFill();linkClock();if(arena)arenaHUD()
  startScene()
  const finale=fx.findLast(f=>f.finale&&time>=f.start)
  const phase=finale?(time-finale.start)/finale.dur:0

@@ -53,7 +53,7 @@ function showHome(){
  const progress=activeRun?(playing?wave+'웨이브 교전 중':progressText(wave)):s?progressText(s.wave):''
  const resume=activeRun||!!s
  const launchText=activeRun?'이어하기':!s?'출전 준비':s.wave===15?'원정 결과':s.wave===R.waves&&!s.expedition?'초월 원정 진입':s.expedition?'원정 이어하기':'이어하기'
- $('#hall').innerHTML='<div class="homeTop">'+badgeButton('events','map','이벤트 전장')+badgeButton('shop','star','상점　'+shards())+badgeButton('records','archive','기록 · 저장')+'</div>'+
+ $('#hall').innerHTML='<div class="homeTop">'+badgeButton('arena','swords','레이드 · 대전','gold')+badgeButton('events','map','축제 전장')+badgeButton('shop','star','상점　'+shards())+badgeButton('records','archive','기록 · 저장')+'</div>'+
  '<div class="brand"><div class="ornament">'+glyph('orbit')+' 리프트 워치 <i></i> 차원 방어전</div><h1>RIFT<span>WATCH</span></h1>'+
  '<div class="mainChoice">'+badgeButton('launch','play',launchText,'gold')+
  (resume?'<button id="another">새 전투</button>':'')+'</div>'+
@@ -64,6 +64,7 @@ function showHome(){
  '<div class="saveNotice">'+(saveIssue||'준비 단계 자동 저장')+'</div>'
  byId('launch',()=>activeRun?leaveLobby():s?startRun(s):newCampaign())
  if(resume)byId('another',()=>newCampaign())
+ byId('arena',()=>arenaLobby())
  byId('events',eventHall);byId('shop',shop)
  byId('records',records);byId('codex',()=>library(false))
  byId('links',()=>linkGuide())
@@ -159,4 +160,10 @@ function quickDeck(){
  drawDeck($('article .lineup'),i=>{goal=profile.deck[i];closeBook();refresh();tip(D.heroes[goal].name+' · 합성할 고급 병사를 선택하세요.')},profile.deck.indexOf(goal))
  byId('allHeroes',()=>gallery(0));byId('backField',closeBook)
 }
-byId('home',openLobby)
+byId('home',()=>{
+ if(!arena)return openLobby()
+ if(over||!playing)return exitArena()
+ $('#veil').hidden=false
+ $('article').innerHTML='<h2>특별전에서 나갈까요?</h2><p>진행 중인 특별전은 종료됩니다. 기존 원정은 유지됩니다.</p><button id="stay">계속 전투</button> <button id="leaveMatch">나가기</button>'
+ byId('stay',closeBook);byId('leaveMatch',exitArena)
+})

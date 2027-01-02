@@ -1,7 +1,7 @@
 // One local campaign per browser origin. Never serialize effects or enemies.
 const saveKey='twilight-fortress:v1'
 const starter=[20,0,3,1,10,5,8,19]
-const freshProfile=()=>({version:2,market:emptyMarket(),deck:[...starter],map:orbital,mastery:links.map(()=>0),known:[],awakened:[],best:themes.map(()=>0),run:null})
+const freshProfile=()=>({version:2,arena:[0,0],market:emptyMarket(),deck:[...starter],map:orbital,mastery:links.map(()=>0),known:[],awakened:[],best:themes.map(()=>0),run:null})
 let profile=freshProfile(),activeRun=false,saveIssue='',blockedSave=false
 function decodeSave(raw){
  if(raw.length>64000)throw Error('size')
@@ -17,6 +17,8 @@ function decodeSave(raw){
  !Array.isArray(p.best)||p.best.length!==themes.length||!p.best.every(n=>int(n,15)))throw Error('profile')
  if(!Object.hasOwn(p,'mastery'))p.mastery=links.map(()=>0)
  if(!Array.isArray(p.mastery)||p.mastery.length!==links.length||!p.mastery.every(n=>int(n,12)))throw Error('mastery')
+ if(!Object.hasOwn(p,'arena'))p.arena=[0,0]
+ if(!Array.isArray(p.arena)||p.arena.length!==2||!int(p.arena[0],41000)||!int(p.arena[1],500))throw Error('arena')
  validateMarket(p,unique)
  const s=p.run
  if(s===null)return p
@@ -60,7 +62,9 @@ function discover(u){
  if(u.ascended&&!profile.awakened.includes(u.id))profile.awakened.push(u.id)
  if(playing)persist()
 }
-function startRun(s=null,initialStage=profile.map){
+function startRun(s=null,initialStage=profile.map,match=null){
+ arena=match
+ $('main').classList.toggle('inMatch',!!arena)
  activeRun=false
  resetLinks();endScene();over=playing=paused=manual=false
  selected=mode=null;time=count=spawnAt=0
@@ -76,8 +80,8 @@ function startRun(s=null,initialStage=profile.map){
  if(v.ascended)empower(u)
  Object.assign(u,{cd:v.cd,next:v.next,shots:v.shots,face:v.face,haste:v.haste})
  }
- if(!s&&profile.market.kit!==null)goods[profile.market.kit].apply()
- activeRun=true
+ if(!arena&&!s&&profile.market.kit!==null)goods[profile.market.kit].apply()
+ activeRun=!arena
  leaveLobby();refresh()
  tip(s?'저장한 전장 복원 · '+themes[stage][0]+' · '+wave+'웨이브 방어 완료':'병사 모집  →  조합표에서 고급 병사 선택  →  빈자리 배치  →  영웅 합성')
  if(!s&&festivalStage(stage))tip(themes[stage][0]+' · '+festivalGoal(stage))

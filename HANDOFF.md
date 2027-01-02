@@ -14,3 +14,4 @@
 - campaign.js에 웨이브 경로, 결과, 패배 후 직전 준비 단계 재도전이 있다. 기존 저장 형식 유지. python3 campaign_test.py /workspace/Rift-Watch-Campaign.mp4 로 시연과 검사를 재현한다.
 - 원정 11~15웨이브 전장별 출현 규칙 4종과 다음 미완수 전장 추천은 campaign.js, 진입은 lobby.js, 생성은 game.js에 있다. 궤도 기지와 1~10웨이브 규칙은 유지했다. 저장 형식은 그대로이며 profile.best로 완수 수를 집계한다. 최신 무음 시연은 python3 campaign_test.py /workspace/Rift-Watch-Fronts.mp4 로 만든다. 255개 조합의 생성 검사는 실제 난이도 검증과 별개다.
 - events.js에 축제 임무 4종, 전장별 첫 방어 보상, 별조각 상점과 장착이 있다. saves.js에서 이전 프로필에 빈 market을 붙인다. 별조각은 최고 기록과 완료 임무에서 영구 소장품 가격을 차감한 값이다. 기존 상품 ID와 가격 변경 시 마이그레이션 필요. 물자는 새 전투에만 적용한다. 최신 무음 시연은 python3 event_test.py /workspace/Rift-Watch-Festival.mp4 로 재현한다.
+- 사용자 요청은 달력 축제보다 보스 토벌과 대전처럼 승리 조건 자체가 다른 이벤트에 중점을 둔다. arena.js에서 40초 심연 군주 토벌과 60초 오프라인 AI 대전을 관리한다. 전용 분대·궁극기·장벽 파쇄포·정예병 출격을 사용한다. 모드별 첫 승리 30 별조각, profile.arena에 최고 기록 저장. 기존 원정 체크포인트와 분리. python3 arena_test.py /workspace/Rift-Watch-Arena.mp4 로 무음 시연을 재현한다.

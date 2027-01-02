@@ -69,6 +69,7 @@ function updateStatus(){
  $('#return').disabled=!selected||selected.ascended||playing||paused
  $('#go').disabled=playing||paused||over
  $('#go').innerHTML=playing?glyph('swords')+'교전 중':(bossWave(wave+1)?'보스 도전':'전투 시작')+glyph('play')
+ if(arena)$('#go').textContent=playing?'교전 중':'특별전 시작'
  $('#hire').disabled=gold<R.recruit_price
  Array.from($('#troops').children).forEach((b,i)=>{
  b.classList.toggle('active',mode===i)

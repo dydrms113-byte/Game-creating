@@ -8,6 +8,10 @@ function encounter(e){
  playHit('light',e.pos[0],.32,true)
  }else if(time>=e.prep){
  e.prep=0;e.chargeUntil=time+2.15
+ if(arena&&e===arena.boss){
+  hp=Math.max(0,hp-7);refresh()
+  tip('돌진 허용 · 코어 피해 7　/　다음 돌진에는 궁극기를 집중하세요.')
+ }
  burst(center(e),'#ff602d',78,'폭주')
  playHit('quake',e.pos[0],.39,true)
  }

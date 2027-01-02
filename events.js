@@ -20,7 +20,7 @@ const emptyMarket=()=>({cleared:[],owned:[],kit:null,skin:null})
 const milestoneValue=n=>milestones.reduce((v,[w,amount])=>v+(n>=w?amount:0),0)
 function shards(p=profile){
  const m=p.market
- return p.best.reduce((v,n)=>v+milestoneValue(n),0)+m.cleared.length*festivalPrize-
+ return (p.arena||[]).filter(Boolean).length*arenaPrize+p.best.reduce((v,n)=>v+milestoneValue(n),0)+m.cleared.length*festivalPrize-
   m.owned.reduce((v,i)=>v+goods[i].price,0)
 }
 function validateMarket(p,unique){

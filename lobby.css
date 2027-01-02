@@ -134,3 +134,35 @@ article .lineup{width:78cqw}
 .ware p{margin:.8cqw 0;color:#d3e6f6}
 .emblem{display:grid;place-items:center;height:5cqw;border-radius:50%;background:#081528;box-shadow:inset 0 0 1cqw #529be24a;color:var(--tint)}
 .emblem svg{width:3cqw;height:3cqw;filter:drop-shadow(0 0 .44cqw currentColor)}
+.matches,.squads,#matchDock{display:grid;gap:1cqw}
+.matches{grid-template-columns:1fr 1fr}
+#lobby .matchCard{display:flex;align-items:center;text-align:left;height:18cqw;overflow:hidden;padding:1.2cqw;background:radial-gradient(circle at 18% 42%,#80384e,#1c1e36 39%,#0d172b 90%);gap:.7cqw}
+#lobby .matchCard+button{background:radial-gradient(circle at 18% 42%,#235b91,#152b48 39%,#0d172b 90%)}
+.matchCard canvas{width:15cqw;filter:drop-shadow(.1cqw .3cqw .6cqw #020712)}
+.matchCard h3{font-size:2cqw;margin:.45cqw 0;color:white}
+.matchCard p{min-height:4.8cqw;word-break:keep-all;line-height:1.6;font-weight:400;margin:.6cqw 0;color:#ccdfee}
+.matchCard b{color:#ffdb83}
+#lobby button.chosen{border-color:#7fffea;box-shadow:inset 0 0 0 .16cqw #63ecd9,0 0 1cqw #3ae7ce33}
+.squadTitle{font-size:1.35cqw;font-weight:bold;margin:1.7cqw 0 .85cqw}
+.squads{grid-template-columns:repeat(7,1fr)}
+#lobby .squads button{display:grid;place-items:center;padding:.55cqw;gap:.35cqw}
+.squads canvas{width:6.3cqw}
+#readySquad{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #497393;margin-top:1.5cqw;padding-top:1.1cqw}
+#readySquad p{margin:.2cqw 0;color:#b8d0e6}
+#lobby #enterMatch{font-size:1.4cqw;padding:1cqw 2cqw}
+#matchBar,#matchDock,.inMatch footer,.inMatch #return,.inMatch #region,.inMatch #ascend,.inMatch #route,.inMatch .wallet,.inMatch .reserve{display:none}
+.inMatch #matchBar{display:flex;position:absolute;top:9%;left:20%;width:60%;align-items:center;gap:1cqw;background:#081529f0;border:1px solid #5b82a2;padding:.6cqw 1cqw;border-radius:.6cqw;pointer-events:none}
+#matchBar strong{font-size:1.18cqw}
+#remaining{color:#ffdf91;font-size:1.3cqw;font-variant-numeric:tabular-nums}
+.opponent{flex:1;background:#48263b;border-radius:.3cqw;overflow:hidden;position:relative;height:.8cqw}
+.opponent span,.opponent i{display:block;height:100%;background:linear-gradient(90deg,#fa5f51,#ff9659)}
+.opponent i{position:absolute;bottom:0;height:42%;background:#64e9ff}
+.inMatch #matchDock{display:grid;position:absolute;bottom:0;height:20%;width:100%;grid-template-columns:repeat(3,1fr) .8fr;padding:1.4cqw 1.6cqw;background:linear-gradient(#16273e,#060e1d);border-top:1px solid #638ca7}
+#matchDock button{display:flex;align-items:center;justify-content:center;gap:.5cqw;padding:.2cqw;font-size:1.14cqw}
+#matchDock canvas{width:7.4cqw}
+.matchResult{min-width:33cqw;padding:1.2cqw}
+.matchResult h2{font-size:2.8cqw;color:#ffd789;margin:.6cqw}
+.matchResult p:last-child{margin:1.8cqw 0 0}
+#aiLane{position:absolute;left:1.1cqw;right:1.1cqw;bottom:-.36cqw;height:.32cqw;background:#284057;border-radius:.3cqw}
+#aiLane i{position:absolute;top:-.22cqw;width:.76cqw;height:.76cqw;border-radius:50%;background:#8ef6fc;box-shadow:0 0 .32cqw #43aaff}
+#aiLane i.heavy{background:#ffbd59;transform:rotate(45deg);border-radius:.1cqw}
