@@ -101,3 +101,4 @@ header #route{display:grid;gap:.28cqw;color:var(--accent);font-size:1.04cqw;padd
 .campaign p{margin:1.5cqw 0;word-break:keep-all}
 .campaign .choices{display:flex;justify-content:center;gap:.7cqw;margin-top:1.6cqw}
 .campaign button{min-width:9cqw;padding:.75cqw 1.4cqw}
+.campaign .frontSummary{color:#94f0df;background:#0b2134;border-radius:.4cqw;padding:.5cqw;margin:.9cqw 0}

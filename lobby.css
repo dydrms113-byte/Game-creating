@@ -106,3 +106,7 @@ article .lineup{width:78cqw}
 .linkDetails section{justify-content:space-between;font-weight:700}
 #lobby #links{border-color:#77e5ff;color:#9ff6ff}
 .libraryLinks{white-space:nowrap}
+#mapGrid .conquered i{background:#073e37;color:#95ffe3;border:1px solid #55c7ad}
+#chosen>div{flex:1}
+#chosen .invasion{font-size:1.02cqw;color:#caf1fb;margin-top:.2cqw}
+#chosen button{white-space:nowrap}

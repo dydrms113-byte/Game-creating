@@ -142,11 +142,13 @@ $('#go').onclick=()=>{
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
- checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
- tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
+ checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=waveSize(wave);spawnAt=time;refresh()
+ tip(expedition?'원정 '+wave+'　·　'+invasionText(stage,wave)+(bossWave(wave)?'　·　심연 마왕 출현':''):bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
+const waveSize=n=>9+n*3
 function spawn(){
- let path=paths[serial++%3],boss=count===1&&bossWave(wave),fast=!boss&&serial%4===0
+ const {lane,interval}=deployment(expedition?invasionByStage[stage]:0,wave,waveSize(wave)-count,++serial)
+ const path=paths[lane],boss=count===1&&bossWave(wave),fast=!boss&&serial%4===0
  let life=Math.round((24+wave*9+wave*wave*4)*(boss?11:fast?.63:1))
  const elite=expedition&&!boss&&serial%5===0
  if(elite)life=Math.round(life*1.75)
@@ -154,7 +156,7 @@ function spawn(){
  if(abyss)life=Math.round(life*1.6)
  if(wave>5)life=Math.round(life*(1+(wave-5)*(boss?.095:.068)))
  enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:festivalStage(stage)&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
- count--;spawnAt=time+.78-wave*.033
+ count--;spawnAt=time+(.78-wave*.033)*interval
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
 function hit(e,d,color,kind='impact',from=null){

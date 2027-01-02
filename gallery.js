@@ -99,6 +99,7 @@ function gallery(tab=0){
  }
  if(map){
  info.insertAdjacentHTML('beforeend','<small>'+(festivalStage(i)?(i===seasonal?'축제 진행 중 · 보너스 +6 G':'연습 개방 · 시즌 중 +6 G'):i===orbital?'모든 시대의 영웅이 모이는 곳':D.heroes.filter(v=>homes[v.id]===i).map(v=>v.name).join(' · '))+'</small>')
+ info.insertAdjacentHTML('beforeend','<small>초월 원정 · '+invasionText(i)+'</small>')
  action(playing?'웨이브 종료 후 이동':'이 전장으로 이동',()=>chooseStage(i),playing)
  }
  }

@@ -132,6 +132,7 @@ header #route{display:grid;gap:.28cqw;color:var(--accent);font-size:1.04cqw;padd
 .campaign p{margin:1.5cqw 0;word-break:keep-all}
 .campaign .choices{display:flex;justify-content:center;gap:.7cqw;margin-top:1.6cqw}
 .campaign button{min-width:9cqw;padding:.75cqw 1.4cqw}
+.campaign .frontSummary{color:#94f0df;background:#0b2134;border-radius:.4cqw;padding:.5cqw;margin:.9cqw 0}
 
 #lobby{position:absolute;inset:0;overflow:hidden;background:#071728;color:#effbff;font-size:1.12cqw;isolation:isolate}
 #lobby[hidden]{display:none}
@@ -241,6 +242,10 @@ article .lineup{width:78cqw}
 .linkDetails section{justify-content:space-between;font-weight:700}
 #lobby #links{border-color:#77e5ff;color:#9ff6ff}
 .libraryLinks{white-space:nowrap}
+#mapGrid .conquered i{background:#073e37;color:#95ffe3;border:1px solid #55c7ad}
+#chosen>div{flex:1}
+#chosen .invasion{font-size:1.02cqw;color:#caf1fb;margin-top:.2cqw}
+#chosen button{white-space:nowrap}
 
 </style><main><canvas width="1440" height="810"></canvas>
 <header><button id="home" aria-label="로비" title="로비로 이동">⌂</button><button class="gold" id="region">전장 · 궤도 기지 ▾</button><span id="status"></span><button id="ascend" title="3·6·9 웨이브 방어로 초월 인장 획득">✦ 초월 0</button><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><div id="soundTools"><button id="sound">소리 끔</button><div id="mixPanel"><label>전체 효과음 <output id="volumeValue"></output><input type="range" id="volume" min="0" max="100" aria-label="전체 효과음 음량"></label>
@@ -4414,6 +4419,7 @@ function gallery(tab=0){
  }
  if(map){
  info.insertAdjacentHTML('beforeend','<small>'+(festivalStage(i)?(i===seasonal?'축제 진행 중 · 보너스 +6 G':'연습 개방 · 시즌 중 +6 G'):i===orbital?'모든 시대의 영웅이 모이는 곳':D.heroes.filter(v=>homes[v.id]===i).map(v=>v.name).join(' · '))+'</small>')
+ info.insertAdjacentHTML('beforeend','<small>초월 원정 · '+invasionText(i)+'</small>')
  action(playing?'웨이브 종료 후 이동':'이 전장으로 이동',()=>chooseStage(i),playing)
  }
  }
@@ -4758,9 +4764,10 @@ function askLobby(title,body,accept){
  byId('accept',()=>{closePrompt();accept()})
  $('#cancel').focus()
 }
-function newCampaign(){
- if(profile.run)askLobby('새 전투 시작','진행 중인 전장의 저장 지점을 새 전투로 교체합니다.<br>덱, 영웅 도감, 연계 숙련과 최고 기록은 유지됩니다.',()=>startRun())
- else startRun()
+function newCampaign(destination=profile.map){
+ const begin=()=>{profile.map=destination;startRun(null,destination)}
+ if(profile.run)askLobby('새 전투 시작',themes[destination][0]+'에서 1웨이브부터 시작합니다.<br>기존 저장 지점은 교체되며 덱, 도감, 연계 숙련과 최고 기록은 유지됩니다.',begin)
+ else begin()
 }
 const progressText=n=>n?n+'웨이브 완료':'첫 웨이브 준비 중'
 function showHome(){
@@ -4779,10 +4786,10 @@ function showHome(){
  '<div><div class="bandLabel"><b>새 전투 전장</b><small>최고 '+profile.best[map]+'웨이브</small></div><button id="fieldCard"><span>'+themes[map][0]+'　›</span></button></div></div>'+
  '<div class="saveNotice">'+(saveIssue||'준비 단계 자동 저장')+'</div>'
  byId('launch',()=>activeRun?leaveLobby():s?startRun(s):newCampaign())
- if(resume)byId('another',newCampaign)
+ if(resume)byId('another',()=>newCampaign())
  byId('records',records);byId('codex',()=>library(false))
  byId('links',()=>linkGuide())
- byId('deckEdit',()=>library(true));byId('mapSelect',maps);byId('fieldCard',maps)
+ byId('deckEdit',()=>library(true));byId('mapSelect',()=>maps());byId('fieldCard',()=>maps())
  buttonArt($('#fieldCard'),map,true)
  drawDeck($('#hall .lineup'),i=>{deckSlot=i;library(true)})
 }
@@ -4835,21 +4842,25 @@ function library(edit,hero=profile.deck[deckSlot],exalted=false){
  }
  select(hero,exalted)
 }
-function maps(){
- pageFrame('전장 선택','궤도 기지　·　세계 전장 12곳　·　축제 전장 4곳','<div id="mapGrid"></div><div id="chosen"></div>')
+function maps(initial=profile.map){
+ pageFrame('전장 선택','방어 성공 '+profile.best.filter(n=>n>=R.waves).length+' / '+themes.length+'　　초월 원정 완수 '+conquest()+' / '+themes.length,'<div id="mapGrid"></div><div id="chosen"></div>')
  function preview(i){
  Array.from($('#mapGrid').children).forEach((b,k)=>b.classList.toggle('picked',stageOrder[k]===i))
- $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>　'+themes[i][2]+'　'+(i===seasonal?'축제 적 처치 +6 G':festivalStage(i)?'연습 모드':'')+'</div><button id="chooseMap" class="gold">새 전투 전장으로 선택</button>'
+ const note=i===seasonal?'　축제 적 +6 G':festivalStage(i)?'　축제 연습':''
+ $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>'+note+'<div class="invasion">11~15웨이브　'+invasionText(i)+'</div></div>'+
+  '<button id="chooseMap">전장 선택</button><button id="deployMap" class="gold">새 전투 시작</button>'
+ byId('deployMap',()=>newCampaign(i))
  byId('chooseMap',()=>{profile.map=i;persist();showHome()})
  }
  stageOrder.forEach(i=>{
  const [name,country]=themes[i]
  const b=document.createElement('button')
  b.dataset.stage=i
- b.innerHTML='<span><small>'+(i===seasonal?'★ 축제 진행 중':country)+'</small>'+name+'</span><i>'+profile.best[i]+' / 15</i>'
+ b.classList.toggle('conquered',profile.best[i]===15)
+ b.innerHTML='<span><small>'+(i===seasonal?'★ 축제 진행 중':country)+'</small>'+name+'</span><i>'+(profile.best[i]===15?'✓ 원정 완수':profile.best[i]+' / 15')+'</i>'
  buttonArt(b,i,true);b.onclick=()=>preview(i);$('#mapGrid').append(b)
  })
- preview(profile.map)
+ preview(initial)
 }
 function records(){
  const s=profile.run
@@ -4894,20 +4905,26 @@ function campaignPanel(result=null,reward=''){
   win?(expedition?'심연 마왕을 막고 15개 웨이브를 모두 방어했습니다.':'현재 병력과 코어 체력으로 11~15웨이브에 도전할 수 있습니다.'):
   expedition?'15웨이브의 심연 마왕은 두 번 장벽을 펼칩니다. 궁극기를 남겨 두세요.':
   '3·6·9웨이브 방어로 인장을 얻습니다. 준비 중에 영웅과 인장 1개, '+price+' G로 초월하세요.'
+ const next=win&&expedition?nextFront(stage):undefined
+ const summary=win&&expedition?
+  '<p class="frontSummary">원정 완수 '+conquest()+' / '+themes.length+'　·　'+(next===undefined?'모든 전장 방어 성공':'다음 전장 추천　'+themes[next][0])+'</p>':
+  !failed?'<p class="frontSummary">초월 원정　 /　'+invasionText(stage,expedition?Math.min(15,cleared+1):11)+'</p>':''
  const action=result===null?'<button id="fieldBack" class="gold">전장으로</button>':
   (retry?'<button id="retryWave" class="gold">'+wave+'웨이브 재도전</button>':
    win&&!expedition?'<button id="continue" class="gold">초월 원정 · 11~15 웨이브 ▸</button>':'')+
-  '<button id="endHome" class="'+(win&&expedition?'gold':'')+'">로비로</button>'
+  (next===undefined?'':'<button id="nextFront" class="gold">다음 전장 보기 ▸</button>')+
+  '<button id="endHome" class="'+(win&&expedition&&next===undefined?'gold':'')+'">로비로</button>'
  $('#veil').hidden=false
  $('article').innerHTML='<section class="campaign"><small>'+themes[stage][0]+'　 /　'+(expedition?'초월 원정':'차원 방어전')+'　 ·　'+cleared+' / 15 완료</small>'+
   '<h2>'+title+'</h2><ol>'+route+'</ol><p>'+objective+'</p>'+
   '<div class="stats"><span>코어 <b>'+hp+' / '+R.gate_hp+'</b></span><span>영웅 <b>'+heroes.length+'</b></span><span>초월 <b>'+heroes.filter(u=>u.ascended).length+'</b></span><span>보유 인장 <b>'+seals+'</b></span><span>금화 <b>'+gold+'</b></span></div>'+
-  (reward?'<p>'+reward+'</p>':'')+'<div class="choices">'+action+'</div></section>'
+  summary+(reward?'<p>'+reward+'</p>':'')+'<div class="choices">'+action+'</div></section>'
  if(result===null){
   byId('fieldBack',()=>{closeBook();$('#route').focus()})
   $('#fieldBack').focus()
  }else{
   byId('endHome',()=>{activeRun=false;openLobby()})
+  if(next!==undefined)byId('nextFront',()=>{activeRun=false;openLobby();maps(next)})
   if(retry)byId('retryWave',()=>startRun(saved))
   if(win&&!expedition)byId('continue',advance)
  }
@@ -4916,6 +4933,40 @@ function finish(win,reward=''){
  over=true
  if(win)showLastFall()
  campaignPanel(win,reward)
+}
+
+// Indexed by permanent stage ID. Only expedition waves change their deployment.
+const invasionTypes=[
+ ['균등 진격','세 차원문에서 번갈아 출현'],
+ ['집중 공세','6명 중 4명이 한 차원문에 집중 · 웨이브마다 이동'],
+ ['연속 돌파','3명씩 빠르게 등장한 뒤 다음 무리까지 짧은 휴식'],
+ ['정예 호위','정예병과 뒤따르는 병사 2명이 같은 길로 진격'],
+ ['양동 작전','6명씩 두 차원문을 번갈아 공격 · 한 곳은 비활성']
+]
+const invasionByStage=[3,2,1,2,3,4,1,3,4,2,1,4,3,2,1,4,0]
+function invasionText(i,n){
+ const type=invasionByStage[i]
+ const [name,details]=invasionTypes[type]
+ const lane=n>=11?(n-11)%3+1:null
+ const hint=lane&&type===1?'입구 '+lane+' 집중':lane&&type===4?'입구 '+lane+' 제외':details
+ return name+' · '+hint
+}
+function deployment(type,n,ordinal,sequence){
+ // ordinal is zero-based within a wave. Keep the original serial for enemy traits.
+ const lead=(n-11)%3,normal=(sequence-1)%3
+ let lane=normal,interval=1
+ if(type===1)lane=(lead+Math.max(0,ordinal%6-3))%3
+ if(type===2)interval=[.48,.48,2.04][ordinal%3]
+ if(type===3&&sequence%5<3&&sequence%5<=ordinal)lane=(sequence-1-sequence%5)%3
+ if(type===4)lane=(lead+1+Math.floor(ordinal/6)%2)%3
+ return {lane,interval}
+}
+function nextFront(current){
+ const index=stageOrder.indexOf(current)
+ return stageOrder.slice(index+1).concat(stageOrder.slice(0,index)).find(i=>profile.best[i]<15)
+}
+function conquest(){
+ return profile.best.filter(n=>n===15).length
 }
 
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d')
@@ -5062,11 +5113,13 @@ $('#go').onclick=()=>{
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
- checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
- tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
+ checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=waveSize(wave);spawnAt=time;refresh()
+ tip(expedition?'원정 '+wave+'　·　'+invasionText(stage,wave)+(bossWave(wave)?'　·　심연 마왕 출현':''):bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
+const waveSize=n=>9+n*3
 function spawn(){
- let path=paths[serial++%3],boss=count===1&&bossWave(wave),fast=!boss&&serial%4===0
+ const {lane,interval}=deployment(expedition?invasionByStage[stage]:0,wave,waveSize(wave)-count,++serial)
+ const path=paths[lane],boss=count===1&&bossWave(wave),fast=!boss&&serial%4===0
  let life=Math.round((24+wave*9+wave*wave*4)*(boss?11:fast?.63:1))
  const elite=expedition&&!boss&&serial%5===0
  if(elite)life=Math.round(life*1.75)
@@ -5074,7 +5127,7 @@ function spawn(){
  if(abyss)life=Math.round(life*1.6)
  if(wave>5)life=Math.round(life*(1+(wave-5)*(boss?.095:.068)))
  enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:festivalStage(stage)&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
- count--;spawnAt=time+.78-wave*.033
+ count--;spawnAt=time+(.78-wave*.033)*interval
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
 function hit(e,d,color,kind='impact',from=null){

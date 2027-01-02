@@ -41,9 +41,10 @@ function askLobby(title,body,accept){
  byId('accept',()=>{closePrompt();accept()})
  $('#cancel').focus()
 }
-function newCampaign(){
- if(profile.run)askLobby('새 전투 시작','진행 중인 전장의 저장 지점을 새 전투로 교체합니다.<br>덱, 영웅 도감, 연계 숙련과 최고 기록은 유지됩니다.',()=>startRun())
- else startRun()
+function newCampaign(destination=profile.map){
+ const begin=()=>{profile.map=destination;startRun(null,destination)}
+ if(profile.run)askLobby('새 전투 시작',themes[destination][0]+'에서 1웨이브부터 시작합니다.<br>기존 저장 지점은 교체되며 덱, 도감, 연계 숙련과 최고 기록은 유지됩니다.',begin)
+ else begin()
 }
 const progressText=n=>n?n+'웨이브 완료':'첫 웨이브 준비 중'
 function showHome(){
@@ -62,10 +63,10 @@ function showHome(){
  '<div><div class="bandLabel"><b>새 전투 전장</b><small>최고 '+profile.best[map]+'웨이브</small></div><button id="fieldCard"><span>'+themes[map][0]+'　›</span></button></div></div>'+
  '<div class="saveNotice">'+(saveIssue||'준비 단계 자동 저장')+'</div>'
  byId('launch',()=>activeRun?leaveLobby():s?startRun(s):newCampaign())
- if(resume)byId('another',newCampaign)
+ if(resume)byId('another',()=>newCampaign())
  byId('records',records);byId('codex',()=>library(false))
  byId('links',()=>linkGuide())
- byId('deckEdit',()=>library(true));byId('mapSelect',maps);byId('fieldCard',maps)
+ byId('deckEdit',()=>library(true));byId('mapSelect',()=>maps());byId('fieldCard',()=>maps())
  buttonArt($('#fieldCard'),map,true)
  drawDeck($('#hall .lineup'),i=>{deckSlot=i;library(true)})
 }
@@ -118,21 +119,25 @@ function library(edit,hero=profile.deck[deckSlot],exalted=false){
  }
  select(hero,exalted)
 }
-function maps(){
- pageFrame('전장 선택','궤도 기지　·　세계 전장 12곳　·　축제 전장 4곳','<div id="mapGrid"></div><div id="chosen"></div>')
+function maps(initial=profile.map){
+ pageFrame('전장 선택','방어 성공 '+profile.best.filter(n=>n>=R.waves).length+' / '+themes.length+'　　초월 원정 완수 '+conquest()+' / '+themes.length,'<div id="mapGrid"></div><div id="chosen"></div>')
  function preview(i){
  Array.from($('#mapGrid').children).forEach((b,k)=>b.classList.toggle('picked',stageOrder[k]===i))
- $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>　'+themes[i][2]+'　'+(i===seasonal?'축제 적 처치 +6 G':festivalStage(i)?'연습 모드':'')+'</div><button id="chooseMap" class="gold">새 전투 전장으로 선택</button>'
+ const note=i===seasonal?'　축제 적 +6 G':festivalStage(i)?'　축제 연습':''
+ $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>'+note+'<div class="invasion">11~15웨이브　'+invasionText(i)+'</div></div>'+
+  '<button id="chooseMap">전장 선택</button><button id="deployMap" class="gold">새 전투 시작</button>'
+ byId('deployMap',()=>newCampaign(i))
  byId('chooseMap',()=>{profile.map=i;persist();showHome()})
  }
  stageOrder.forEach(i=>{
  const [name,country]=themes[i]
  const b=document.createElement('button')
  b.dataset.stage=i
- b.innerHTML='<span><small>'+(i===seasonal?'★ 축제 진행 중':country)+'</small>'+name+'</span><i>'+profile.best[i]+' / 15</i>'
+ b.classList.toggle('conquered',profile.best[i]===15)
+ b.innerHTML='<span><small>'+(i===seasonal?'★ 축제 진행 중':country)+'</small>'+name+'</span><i>'+(profile.best[i]===15?'✓ 원정 완수':profile.best[i]+' / 15')+'</i>'
  buttonArt(b,i,true);b.onclick=()=>preview(i);$('#mapGrid').append(b)
  })
- preview(profile.map)
+ preview(initial)
 }
 function records(){
  const s=profile.run
