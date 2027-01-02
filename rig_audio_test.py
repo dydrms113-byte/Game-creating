@@ -51,6 +51,30 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
       }
       return frames+' poses and recoil OK'
     }"""),flush=True)
+    print(page.evaluate("""()=>{
+      const mob={pos:[720,400],path:paths[0],life:1000,max:1000,boss:true,abyss:true,phase:2,shield:65}
+      const start=fx.length
+      enemies.push(mob)
+      for(const d of [25,40,20,25,35]){
+        hit(mob,d,'#ffffff','cut')
+        time+=.015
+      }
+      const added=fx.slice(start)
+      if(mob.life!==920||mob.shield!==0||mob.guardNumber.value!==65||mob.number.value!==80)
+        throw Error('guard / HP split')
+      if(added.filter(f=>f.number).length!==2||added.filter(f=>f.sparks).length!==1)
+        throw Error('overlapping hits')
+      const slots=[]
+      combatText(slots)
+      if(slots.length<3||slots.slice(-2).some(b=>b.y>=400-appearance(mob).size-10))
+        throw Error('boss bar overlap')
+      time+=.23
+      hit(mob,60,'#ffffff','cut')
+      if(mob.number.value!==60||fx.filter(f=>f.sparks).length!==2)throw Error('new volley')
+      enemies.pop()
+      fx.length=start
+      return 'Burst totals, barrier, label placement and sparks OK'
+    }"""),flush=True)
     page.click('#sound')
     page.wait_for_function("audio.state==='running'")
     print(page.evaluate("""()=>{
@@ -68,6 +92,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
       }
       for(const key of [...linkSounds,...heavySounds])if(!voices['big_'+key])throw Error(key)
       for(const key of Object.values(launches))if(!voices[key])throw Error(key)
+      if([0,.02,.04,.3].map(t=>soundDensity(t,.4)).join(',')!=='0,0,1,0')
+        throw Error('audio overlap or decay')
+      tails.length=0
       if(playHit('cut',450,.1)!==0||playHit('arrow',920,.1)!==0)throw Error('cross suppression')
       if(playHit('cut',450,.1)!==undefined)throw Error('repeat gate')
       const variants=[1,2,3].map(()=>playHit('cut',720,.01,true))

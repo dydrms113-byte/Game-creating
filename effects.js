@@ -53,37 +53,45 @@ function impactFX(f,k){
  c.scale(1,.48);c.beginPath();c.arc(0,0,r,0,tau);c.lineWidth=2;c.strokeStyle=col;c.stroke()
  c.restore()
 }
-function damageNumber(e,d){
- const last=e.number
- if(last&&time-last.start<.21){
- last.value+=d;last.pos=center(e);return
+function damageNumber(e,d,guard=false){
+ if(d<=0)return
+ const key=guard?'guardNumber':'number'
+ // Count small hits from the first contact, but only draw a meaningful total.
+ let f=e[key]
+ if(!f||time-f.first>=.21){
+  f=e[key]={number:true,guard,first:time,dur:.58,value:0}
  }
- if(d<55)return
- const f={number:true,start:time,dur:.58,pos:center(e),value:d}
- e.number=f;fx.push(f)
+ f.value+=d
+ if(f.value<55)return
+ f.pos=[e.pos[0],e.pos[1]-appearance(e).size]
+ if(f.start===undefined){
+  f.start=time
+  fx.push(f)
+ }
 }
 function combatText(occupied){
  const top=camera.y-287/camera.zoom
  const busy=fx.some(f=>(f.finale||f.link||f.invoke)&&time>=f.start)
- const reserved=busy?enemies.map(e=>({x:e.pos[0],y:e.pos[1]-appearance(e).size-7,width:e.boss?42:21})):[]
+ const reserved=enemies.map(e=>({x:e.pos[0],y:e.pos[1]-appearance(e).size-7,width:e.boss?42:21}))
  let numbers=0
  const scale=Math.sqrt(camera.zoom)
  for(const f of [...fx].sort((a,b)=>Number(!!a.number)-Number(!!b.number))){
  if(!(f.sigil||f.number||f.text)||time<f.start)continue
  const k=(time-f.start)/f.dur
- const msg=f.number?String(Math.round(f.value)):f.text
+ const msg=f.number?(f.guard?'장벽 ':'')+Math.round(f.value):f.text
  const size=(f.number?16:f.sigil?22:17)/scale
  const x=f.pos[0],width=msg.length*size/2
- let y=f.pos[1]-(f.finale?112:f.sigil?89:f.number?34:56)-k*21
+ let y=f.pos[1]-(f.finale?112:f.sigil?89:f.number?26:56)-k*21
  if(f.number&&(x<camera.x-715/camera.zoom+width||x>camera.x+715/camera.zoom-width||busy&&(k>.68||numbers>=4)))continue
  y=Math.max(top+size,y)
  const overlap=()=>occupied.some(b=>Math.abs(b.x-x)<b.width+width&&Math.abs(b.y-y)<size+3)
- for(let j=0;j<4&&overlap()&&y>top+2*size+4;j++)y-=size+4
- if(f.number&&(overlap()||reserved.some(b=>Math.abs(x-b.x)<width+b.width&&Math.abs(y-b.y)<size+2)))continue
+ const blocked=()=>overlap()||f.number&&reserved.some(b=>Math.abs(x-b.x)<width+b.width&&Math.abs(y-b.y)<size+2)
+ for(let j=0;j<4&&blocked()&&y>top+2*size+4;j++)y-=size+4
+ if(f.number&&blocked())continue
  if(f.number)numbers++
  occupied.push({x,y,width})
  c.save();c.globalAlpha=Math.min(1,(1-k)*3)
- label(x,y,msg,f.number?'#ffed9f':f.color,size)
+ label(x,y,msg,f.guard?'#83edff':f.number?'#ffed9f':f.color,size)
  c.restore()
  }
 }

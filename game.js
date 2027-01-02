@@ -179,7 +179,11 @@ function hit(e,d,color,kind='impact',from=null){
  reactToHit(e,kind,from,incoming,d<incoming)
  e.life-=d;e.flash=time+.105
  damageNumber(e,d)
- if(!lessMotion.matches&&kind!=='fire')fx.push({pos:center(e),color,start:time,dur:.21,sparks:true})
+ if(incoming>d)damageNumber(e,incoming-d,true)
+ if(!lessMotion.matches&&kind!=='fire'&&!(time<e.nextSpark)){
+  e.nextSpark=time+.085
+  fx.push({pos:center(e),color:incoming>d?'#83edff':color,start:time,dur:.21,sparks:true})
+ }
  if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
 }
 function tick(dt){

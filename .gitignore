@@ -1,2 +1,4 @@
 start.png
 *.zip
+
+__pycache__/

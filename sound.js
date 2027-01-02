@@ -44,6 +44,14 @@ function impactVoice(f){
  const id=f.ult??f.caster?.h?.id
  return id===13?'hammer':id===11?'guard':f.kind
 }
+// Track audible attack tails on the audio clock, independent of game speed.
+const tails=[]
+function soundDensity(t,duration){
+ for(let i=tails.length-1;i>=0;i--)if(tails[i]<=t)tails.splice(i,1)
+ const extra=Math.min(4,Math.max(0,tails.length-1))
+ tails.push(t+Math.min(.22,duration))
+ return extra
+}
 function playHit(name,x,level,priority=false){
  if(muted||!audio||!bank||!voices[name])return
  const t=audio.currentTime,large=name.startsWith('big_')
@@ -67,11 +75,8 @@ function playHit(name,x,level,priority=false){
  source.playbackRate.value=1+Math.sin(++variation*2.4)*(priority?.018:.044)
  const side=(x-camera.x)*camera.zoom/720
  const distance=1/(1+Math.max(0,Math.abs(side)-.65)*.83)
- // Keep room for short transients when several attackers share a target.
- // A lone hero retains the full level regardless of decorative units.
- let attackers=0
- for(const u of units)if(u.next>time||u.wind===time)attackers++
- const extra=Math.min(4,Math.max(0,attackers-1))
+ // Leave room for a single release/impact pair at full strength.
+ const extra=priority?0:soundDensity(t,source.buffer.duration/source.playbackRate.value)
  // Apply density compensation after the compressor as well, otherwise
  // its make-up gain can lift the entire tail of a multi-hero barrage.
  if(extra){
