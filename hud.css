@@ -76,8 +76,11 @@ nav .ready{box-shadow:0 0 .8cqw #49dbff66,inset 0 1px #94efff}
 #tip{font-size:1cqw;background:linear-gradient(90deg,#071825dd,#112032ed,#071825dd);border-color:#6ed7ffaa}
 #veil article{border-color:#62caff;box-shadow:0 1cqw 4cqw #020814ac,inset 0 0 0 .25cqw #081323,inset 0 0 0 .33cqw #356799}
 #soundTools{position:relative}
-#soundTools label{display:none;position:absolute;right:0;top:100%;padding:1cqw;width:13cqw;z-index:2;
+#mixPanel{display:none;position:absolute;right:0;top:100%;padding:1cqw;width:16cqw;z-index:2;
  color:var(--accent);font-weight:bold;background:#0c2038f7;box-shadow:0 .35cqw .8cqw #02071388;border:1px solid #47829b;border-radius:.5cqw}
-#soundTools:hover label,#soundTools:focus-within label{display:block}
+#soundTools:hover #mixPanel,#soundTools:focus-within #mixPanel{display:block}
+#mixPanel label{display:block}
+#mixPanel label+label{margin-top:1cqw}
+#mixHint{display:block;white-space:normal;word-break:keep-all;margin-top:.7cqw;font-size:.87cqw;line-height:1.45;color:#bed2df;font-weight:normal}
 #soundTools output{float:right;color:white}
-#volume{display:block;width:100%;accent-color:#6cefff;margin:.6cqw 0 0}
+#mixPanel input{display:block;width:100%;accent-color:#6cefff;margin:.6cqw 0 0}

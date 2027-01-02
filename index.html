@@ -107,11 +107,14 @@ nav .ready{box-shadow:0 0 .8cqw #49dbff66,inset 0 1px #94efff}
 #tip{font-size:1cqw;background:linear-gradient(90deg,#071825dd,#112032ed,#071825dd);border-color:#6ed7ffaa}
 #veil article{border-color:#62caff;box-shadow:0 1cqw 4cqw #020814ac,inset 0 0 0 .25cqw #081323,inset 0 0 0 .33cqw #356799}
 #soundTools{position:relative}
-#soundTools label{display:none;position:absolute;right:0;top:100%;padding:1cqw;width:13cqw;z-index:2;
+#mixPanel{display:none;position:absolute;right:0;top:100%;padding:1cqw;width:16cqw;z-index:2;
  color:var(--accent);font-weight:bold;background:#0c2038f7;box-shadow:0 .35cqw .8cqw #02071388;border:1px solid #47829b;border-radius:.5cqw}
-#soundTools:hover label,#soundTools:focus-within label{display:block}
+#soundTools:hover #mixPanel,#soundTools:focus-within #mixPanel{display:block}
+#mixPanel label{display:block}
+#mixPanel label+label{margin-top:1cqw}
+#mixHint{display:block;white-space:normal;word-break:keep-all;margin-top:.7cqw;font-size:.87cqw;line-height:1.45;color:#bed2df;font-weight:normal}
 #soundTools output{float:right;color:white}
-#volume{display:block;width:100%;accent-color:#6cefff;margin:.6cqw 0 0}
+#mixPanel input{display:block;width:100%;accent-color:#6cefff;margin:.6cqw 0 0}
 
 #lobby{position:absolute;inset:0;overflow:hidden;background:#071728;color:#effbff;font-size:1.12cqw;isolation:isolate}
 #lobby[hidden]{display:none}
@@ -223,7 +226,9 @@ article .lineup{width:78cqw}
 .libraryLinks{white-space:nowrap}
 
 </style><main><canvas width="1440" height="810"></canvas>
-<header><button id="home" aria-label="로비" title="로비로 이동">⌂</button><button class="gold" id="region">전장 · 궤도 기지 ▾</button><span id="status"></span><button id="ascend" title="3·6·9 웨이브 방어로 초월 인장 획득">✦ 초월 0</button><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><div id="soundTools"><button id="sound">소리 끔</button><label>효과음 <output id="volumeValue"></output><input type="range" id="volume" min="0" max="100" aria-label="효과음 음량"></label></div><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
+<header><button id="home" aria-label="로비" title="로비로 이동">⌂</button><button class="gold" id="region">전장 · 궤도 기지 ▾</button><span id="status"></span><button id="ascend" title="3·6·9 웨이브 방어로 초월 인장 획득">✦ 초월 0</button><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><div id="soundTools"><button id="sound">소리 끔</button><div id="mixPanel"><label>전체 효과음 <output id="volumeValue"></output><input type="range" id="volume" min="0" max="100" aria-label="전체 효과음 음량"></label>
+<label>일반 전투음 <output id="combatValue"></output><input type="range" id="combatVolume" min="0" max="100" aria-label="일반 전투음 음량" aria-describedby="mixHint"></label>
+<small id="mixHint">보스 경고와 궁극기 발동음은 전체 음량을 따릅니다.</small></div></div><button id="speed">1×</button><button id="pause">Ⅱ 정지</button><button id="go" class="gold">전투 시작 ▸</button></header>
 <div id="tip"></div><button id="linkStatus" title="차원 연계 조합 확인"></button>
 <footer><div><section id="lineup"><b>일반 병사</b><small>선택 후 빈자리에 배치</small></section><div id="troops"></div></div>
 <div id="recipe"></div><div id="actions"><button id="hire" class="gold">병사 4명 모집 · 50</button><button id="book">영웅 선택 · 21명</button><button id="skill" class="mint">궁극기</button></div></footer>
@@ -2643,12 +2648,14 @@ function soundBus(){
  output=audio.createGain()
  output.gain.value=muted?0:volume
  background=audio.createGain()
- background.connect(compressor)
+ combatBus=audio.createGain()
+ combatBus.gain.value=combatVolume
+ combatBus.connect(background).connect(compressor)
  headroom=audio.createGain()
  compressor.connect(headroom).connect(output).connect(audio.destination)
  return compressor
 }
-let foreground
+let foreground,combatBus,combatVolume=1
 const heavySounds=['surf','bolt','cut','cut','prism','prism','vortex','boom','prism','cut','bolt','guard','boom','hammer','raise','cut','vortex','prism','surf','vortex','raise']
 const linkSounds=['surf','bolt','raise','cut','guard','boom','vortex']
 const launches={cut:'swing',arrow:'string',shell:'cannon',arc:'coil',bolt:'coil',wave:'wind',wind:'swing',light:'whip',soul:'swing',orb:'wind'}
@@ -2674,6 +2681,7 @@ function playHit(name,x,level,priority=false){
  if(!output)foreground=soundBus()
  // Rate-limit only the same material. Different attacks on the same tick
  // still sound together, with less gain per voice as the scene fills up.
+ if(!priority&&combatVolume===0)return
  if(!priority&&t<(limits.get(name)||0))return
  if(!priority)limits.set(name,t+(name==='fall'?.105:.068))
  let simultaneous=0
@@ -2703,7 +2711,7 @@ function playHit(name,x,level,priority=false){
  const balance=priority?1:1/Math.sqrt(1+.68*extra)
  amp.gain.value=level*distance*balance*(priority?1.36:1.55/Math.sqrt(1+.23*(simultaneous-1)))
  pan.pan.value=Math.max(-.54,Math.min(.54,side*.54))
- source.connect(amp).connect(pan).connect(priority?foreground:background)
+ source.connect(amp).connect(pan).connect(priority?foreground:combatBus)
  source.start(t)
  return take
 }
@@ -2716,11 +2724,22 @@ function setSound(on){
  updateTools()
 }
 function initSound(){
- const knob=$('#volume')
+ const knob=$('#volume'),combat=$('#combatVolume')
  try{
   const saved=Number(localStorage.getItem('riftwatch-volume'))
+  const stored=localStorage.getItem('riftwatch-combat-volume')
+  if(stored!==null&&stored.trim()&&Number(stored)>=0&&Number(stored)<=1)combatVolume=Number(stored)
   if(saved>0&&saved<=1)volume=saved
  }catch{}
+ combat.value=Math.round(combatVolume*100)
+ $('#combatValue').textContent=combat.value+'%'
+ combat.oninput=()=>{
+  combatVolume=combat.value/100
+  $('#combatValue').textContent=combat.value+'%'
+  if(combatBus)combatBus.gain.setTargetAtTime(combatVolume,audio.currentTime,.012)
+  try{localStorage.setItem('riftwatch-combat-volume',combatVolume)}catch{}
+ }
+ combat.onchange=()=>playHit('arrow',camera.x,.18)
  function sync(){
   knob.value=Math.round(volume*100)
   $('#volumeValue').textContent=knob.value+'%'

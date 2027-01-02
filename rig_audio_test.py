@@ -103,6 +103,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
       return count+' stereo clips OK'
     }"""),flush=True)
     page.hover('#sound')
+    page.locator('#combatVolume').focus()
+    page.keyboard.press('Home')
+    page.wait_for_function('combatBus.gain.value<.001')
+    assert page.evaluate('''()=>{
+      if(muted||combatVolume!==0||playHit('cut',720,.1)!==undefined)return false
+      return playHit('quake',720,.1,true)!==undefined&&localStorage.getItem('riftwatch-combat-volume')==='0'
+    }''')
+    page.keyboard.press('End')
+    page.wait_for_function('combatBus.gain.value>.999')
+    assert page.evaluate("combatVolume===1&&$('#combatValue').textContent==='100%'")
     page.locator('#volume').focus()
     page.keyboard.press('Home')
     assert page.evaluate('muted&&output.gain.value===0')
@@ -112,6 +122,10 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
     assert page.evaluate('muted&&output.gain.value===0')
     page.emulate_media(reduced_motion='reduce')
     page.evaluate('draw()')
+    page.evaluate("localStorage.setItem('riftwatch-combat-volume','0')")
+    page.reload(timeout=90000)
+    page.wait_for_function('ready',timeout=90000)
+    assert page.evaluate("muted&&combatVolume===0&&$('#combatVolume').value==='0'")
     assert not errors,errors
     print('Volume, mute and reduced motion OK')
     b.close()

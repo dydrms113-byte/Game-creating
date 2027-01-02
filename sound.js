@@ -27,12 +27,14 @@ function soundBus(){
  output=audio.createGain()
  output.gain.value=muted?0:volume
  background=audio.createGain()
- background.connect(compressor)
+ combatBus=audio.createGain()
+ combatBus.gain.value=combatVolume
+ combatBus.connect(background).connect(compressor)
  headroom=audio.createGain()
  compressor.connect(headroom).connect(output).connect(audio.destination)
  return compressor
 }
-let foreground
+let foreground,combatBus,combatVolume=1
 const heavySounds=['surf','bolt','cut','cut','prism','prism','vortex','boom','prism','cut','bolt','guard','boom','hammer','raise','cut','vortex','prism','surf','vortex','raise']
 const linkSounds=['surf','bolt','raise','cut','guard','boom','vortex']
 const launches={cut:'swing',arrow:'string',shell:'cannon',arc:'coil',bolt:'coil',wave:'wind',wind:'swing',light:'whip',soul:'swing',orb:'wind'}
@@ -58,6 +60,7 @@ function playHit(name,x,level,priority=false){
  if(!output)foreground=soundBus()
  // Rate-limit only the same material. Different attacks on the same tick
  // still sound together, with less gain per voice as the scene fills up.
+ if(!priority&&combatVolume===0)return
  if(!priority&&t<(limits.get(name)||0))return
  if(!priority)limits.set(name,t+(name==='fall'?.105:.068))
  let simultaneous=0
@@ -87,7 +90,7 @@ function playHit(name,x,level,priority=false){
  const balance=priority?1:1/Math.sqrt(1+.68*extra)
  amp.gain.value=level*distance*balance*(priority?1.36:1.55/Math.sqrt(1+.23*(simultaneous-1)))
  pan.pan.value=Math.max(-.54,Math.min(.54,side*.54))
- source.connect(amp).connect(pan).connect(priority?foreground:background)
+ source.connect(amp).connect(pan).connect(priority?foreground:combatBus)
  source.start(t)
  return take
 }
@@ -100,11 +103,22 @@ function setSound(on){
  updateTools()
 }
 function initSound(){
- const knob=$('#volume')
+ const knob=$('#volume'),combat=$('#combatVolume')
  try{
   const saved=Number(localStorage.getItem('riftwatch-volume'))
+  const stored=localStorage.getItem('riftwatch-combat-volume')
+  if(stored!==null&&stored.trim()&&Number(stored)>=0&&Number(stored)<=1)combatVolume=Number(stored)
   if(saved>0&&saved<=1)volume=saved
  }catch{}
+ combat.value=Math.round(combatVolume*100)
+ $('#combatValue').textContent=combat.value+'%'
+ combat.oninput=()=>{
+  combatVolume=combat.value/100
+  $('#combatValue').textContent=combat.value+'%'
+  if(combatBus)combatBus.gain.setTargetAtTime(combatVolume,audio.currentTime,.012)
+  try{localStorage.setItem('riftwatch-combat-volume',combatVolume)}catch{}
+ }
+ combat.onchange=()=>playHit('arrow',camera.x,.18)
  function sync(){
   knob.value=Math.round(volume*100)
   $('#volumeValue').textContent=knob.value+'%'
