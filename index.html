@@ -1958,7 +1958,16 @@ function driveTile(g,id,x,y,w,h){
  const col=id%4,left=edges[col],width=edges[col+1]-left,height=bottom-top
  const scale=.98/Math.max(362,width,height)
  const a=w*width*scale,b=h*height*scale
+ // Neighbouring weapon tips cross the top-left corner of these two cells.
+ const spill=id===9||id===10
+ if(spill){
+  g.save();g.beginPath()
+  g.rect(x+w*.075,y,w*.925,h*.36)
+  g.rect(x,y+h*.36,w,h*.64)
+  g.clip()
+ }
  g.drawImage(sheets['drive'+Math.floor(id/12)],left,top,width,height,x+(w-a)/2,y+(h-b)/2,a,b)
+ if(spill)g.restore()
 }
 const driveHands=[
  '48526766','40486059','45566166','38495466','34486356','43457158','45456855',
@@ -4076,7 +4085,7 @@ function visible(u){
 // Equipment coordinates are measured on 240px idle portraits. The same layer
 // is baked into the idle mesh, so every ornament follows its underlying cloth.
 function insignia(g,id,n,phase){
- if(![0,1,3,7,20,48,49,51,55,68].includes(id))return
+ if(![0,1,2,3,7,9,10,20,48,49,50,51,55,57,58,68].includes(id))return
  g.save()
  g.scale(n/240,n/240)
  g.globalCompositeOperation='source-atop'
@@ -4117,6 +4126,60 @@ function insignia(g,id,n,phase){
   m.addColorStop(0,'#ffffff');m.addColorStop(.38,col);m.addColorStop(1,'#23122c')
   path('M-7 0A7 7 0 1 0 7 0A7 7 0 1 0 -7 0',m)
   g.restore()
+ }
+ // Local anchors measured in the 180px pose contact sheet. Normal heroes
+ // have a separate drive frame. Ascended heroes use four poses.
+ const fittings={
+  2:[[65,84,18,1,107,107],[74,80,35,.87,77,122],[85,103,20,.8,67,124],[80,102,30,.85,98,134],[87,98,21,.72,77,121]],
+  50:[[65,86,10,.96,96,106],[63,79,34,.65,81,109],[69,93,-15,.67,73,119],[71,103,12,.8,94,125]],
+  9:[[61,75,9,1,86,25],[86,83,32,.86,92,30],[56,80,12,.8,81,51],[88,85,20,.9,128,46],[78,82,15,.79,106,45]],
+  57:[[81,79,10,.8,105,44],[93,74,23,.53,84,33],[78,80,5,.64,99,61],[81,86,9,.76,113,65]],
+  10:[[41,96,-7,1,109,101],[51,91,25,.91,96,110],[17,92,-10,.8,67,109],[55,107,-12,.93,96,117],[99,93,17,.93,96,116]],
+  58:[[71,87,-4,.68,122,89],[46,48,-23,.63,111,85],[127,75,-9,.6,89,98],[78,94,-31,.62,119,99]]
+ }
+ if(fittings[id]){
+  const [x,y,angle,scale,bx,by]=fittings[id][phase==='drive'?4:phaseColumn[phase]]
+  const asc=id>=48,hero=id%48
+  g.scale(4/3,4/3)
+  g.save();g.translate(x,y);g.rotate(angle*Math.PI/180);g.scale(scale,scale)
+  if(hero===2){
+   // Black lacquer lames with silk lacing and a crescent crest.
+   const trim=asc?gold(-11,22):'#e1b677'
+   for(let j=2;j>=0;j--){
+    g.save();g.translate(-j*1.4,j*4)
+    path('M-14 0 Q-9 -13 8 -9 L14 1 8 -1 Q-2 -5 -14 0Z',j%2?'#443746':'#17162a',trim,1.2)
+    path('M-8 -4L-7 -2M7 -5L8 -3',null,asc?'#f596ff':'#ff5c46',1.8)
+    g.restore()
+   }
+   path('M0 -10 C-12 -8 -8 7 4 3 L8 -3 C3 2 -5 -4 0 -10Z',asc?'#fff3b3':'#fff2cc','#503628',.8)
+  }else if(hero===9){
+   // Frame the painted guardian beast without hiding its face.
+   path('M-18 3Q-4 1 11 10L14 5 11 14Q-1 8 -18 8Z','#851f20',gold(2,12),1.6)
+   path('M-15 1L-21 -6 -12 -3 -13 -9 -4 -5 -9 -3Z',gold(-10,13))
+   path('M-7 5L-1 7 5 5 0 13Z',gold(5,8),'#481511',1)
+   jewel(-1,6,4.2,red)
+  }else{
+   // Cuff with raised Greek key edging and a lightning inlay.
+   path('M-13 -6Q0 -11 13 -6L12 6Q0 2 -12 6Z','#193462',gold(-8,15),2)
+   path('M-10 1V-3H-6V0H-8 M10 1V-3H6V0H8',null,'#ffda73',1.4)
+   path('M1 -8L-6 1H-1L-3 8 6 -2H1L5 -8Z','#fffaac','#a55a12',.9)
+  }
+  g.restore()
+  if(hero===2){
+   jewel(bx,by,asc?5.4:4.5,asc?'#ce66ff':red)
+   if(phase==='s')laurel(asc?52:60,asc?143:149,12,.62)
+  }else if(hero===9){
+   jewel(bx,by,asc?3.8:4.5,red)
+   if(phase==='s'){
+    if(asc)star(152,94,5.6,red)
+    else star(106,115,7,red)
+   }
+  }else{
+   jewel(bx,by,asc?6:6.7,blue)
+   if(phase==='s'&&!asc)star(116,72,6,blue)
+  }
+  g.restore()
+  return
  }
  if(phase!=='s'){
   const poses={

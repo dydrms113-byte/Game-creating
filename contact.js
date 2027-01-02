@@ -11,7 +11,16 @@ function driveTile(g,id,x,y,w,h){
  const col=id%4,left=edges[col],width=edges[col+1]-left,height=bottom-top
  const scale=.98/Math.max(362,width,height)
  const a=w*width*scale,b=h*height*scale
+ // Neighbouring weapon tips cross the top-left corner of these two cells.
+ const spill=id===9||id===10
+ if(spill){
+  g.save();g.beginPath()
+  g.rect(x+w*.075,y,w*.925,h*.36)
+  g.rect(x,y+h*.36,w,h*.64)
+  g.clip()
+ }
  g.drawImage(sheets['drive'+Math.floor(id/12)],left,top,width,height,x+(w-a)/2,y+(h-b)/2,a,b)
+ if(spill)g.restore()
 }
 const driveHands=[
  '48526766','40486059','45566166','38495466','34486356','43457158','45456855',
