@@ -84,3 +84,20 @@ nav .ready{box-shadow:0 0 .8cqw #49dbff66,inset 0 1px #94efff}
 #mixHint{display:block;white-space:normal;word-break:keep-all;margin-top:.7cqw;font-size:.87cqw;line-height:1.45;color:#bed2df;font-weight:normal}
 #soundTools output{float:right;color:white}
 #mixPanel input{display:block;width:100%;accent-color:#6cefff;margin:.6cqw 0 0}
+header #route{display:grid;gap:.28cqw;color:var(--accent);font-size:1.04cqw;padding:.24cqw .55cqw;background:#091a2c;border:1px solid #315579;box-shadow:none}
+#track i.seal:not(.done){background:#c192fb;height:.45cqw;border-radius:1cqw}
+.campaign{display:block;width:46cqw;padding:.8cqw 1cqw;color:#e8f2fa}
+.campaign small{font-size:1cqw;letter-spacing:.08em;color:#99dffc}
+.campaign h2{margin:.6cqw 0 1.65cqw;font-size:2.2cqw}
+.campaign ol{display:flex;padding:0;margin:0;list-style:none;font-size:1cqw;color:#98afc8}
+.campaign li{flex:1;display:grid;gap:.6cqw;justify-items:center;position:relative}
+.campaign li:not(:last-child):before{content:"";position:absolute;top:1.24cqw;left:50%;width:100%;height:.14cqw;background:#41536b}
+.campaign li.cleared:before{background:#5cc4c4}
+.campaign li b{position:relative;display:grid;place-items:center;width:3.7cqw;height:2.6cqw;background:#112436;border:1px solid #506580;border-radius:.55cqw;font-size:1.2cqw}
+.campaign .cleared{color:#76efdc}
+.campaign .cleared b{background:#134345;border-color:#52cfc2}
+.campaign .target{color:#ffdb85}
+.campaign .target b{background:#493923;border-color:#fdc767}
+.campaign p{margin:1.5cqw 0;word-break:keep-all}
+.campaign .choices{display:flex;justify-content:center;gap:.7cqw;margin-top:1.6cqw}
+.campaign button{min-width:9cqw;padding:.75cqw 1.4cqw}

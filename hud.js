@@ -36,7 +36,8 @@ function buildHUD(){
  $('#status').innerHTML='<div class="stat gate">'+glyph('core')+'<span>코어 <b id="life"></b><i></i></span></div>'+
  '<div class="stat wallet">'+glyph('coin')+'<b id="coins"></b></div>'+
  '<div class="stat reserve">'+glyph('helmet')+'대기 <b id="reserve"></b></div>'+
- '<div class="waves"><b id="waveTitle"></b><div id="track"></div></div>'
+ '<button class="waves" id="route" title="원정 진행 경로 보기"><b id="waveTitle"></b><span id="track"></span></button>'
+ $('#route').onclick=()=>{if(!over&&$('#veil').hidden)campaignPanel()}
  $('#ascend').innerHTML=glyph('seal')+'초월 <b></b>'
  $('#return').innerHTML=glyph('back')+'회수'
  $('#book').innerHTML=glyph('book')+'영웅 선택'
@@ -62,7 +63,7 @@ function updateStatus(){
  $('#coins').textContent=gold
  $('#reserve').textContent=stock
  $('#waveTitle').textContent=(expedition?'원정 ':'웨이브 ')+wave+' / '+maxWave()
- $('#track').innerHTML=Array.from({length:maxWave()},(_,i)=>'<i class="'+(i<wave?'done ':'')+(bossWave(i+1)?'boss':'')+'"></i>').join('')
+ $('#track').innerHTML=Array.from({length:maxWave()},(_,i)=>'<i class="'+(i<wave?'done ':'')+(bossWave(i+1)?'boss':sealWaves.includes(i+1)?'seal':'')+'"></i>').join('')
  $('#ascend b').textContent=seals
  $('#ascend').classList.toggle('lit',seals>0&&gold>=price&&units.some(u=>u.h&&!u.ascended))
  $('#return').disabled=!selected||selected.ascended||playing||paused

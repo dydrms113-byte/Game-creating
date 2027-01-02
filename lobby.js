@@ -51,11 +51,12 @@ function showHome(){
  const s=profile.run,map=profile.map
  const progress=activeRun?(playing?wave+'웨이브 교전 중':progressText(wave)):s?progressText(s.wave):''
  const resume=activeRun||!!s
+ const launchText=activeRun?'이어하기':!s?'출전 준비':s.wave===15?'원정 결과':s.wave===R.waves&&!s.expedition?'초월 원정 진입':s.expedition?'원정 이어하기':'이어하기'
  $('#hall').innerHTML='<div class="homeTop">'+badgeButton('records','archive','기록 · 저장')+'</div>'+
  '<div class="brand"><div class="ornament">'+glyph('orbit')+' 리프트 워치 <i></i> 차원 방어전</div><h1>RIFT<span>WATCH</span></h1>'+
- '<div class="mainChoice">'+badgeButton('launch','play',resume?'이어하기':'출전 준비','gold')+
+ '<div class="mainChoice">'+badgeButton('launch','play',launchText,'gold')+
  (resume?'<button id="another">새 전투</button>':'')+'</div>'+
- (resume?'<div class="saveLine">'+themes[activeRun?stage:s.stage][0]+'　·　'+progress+'　·　코어 '+(activeRun?hp:s.hp)+' / 20</div>':'')+
+ (resume?'<div class="saveLine">'+themes[activeRun?stage:s.stage][0]+'　·　'+((activeRun?expedition:s.expedition)?'원정 ':'')+progress+'　·　코어 '+(activeRun?hp:s.hp)+' / 20</div>':'')+
  '<div class="libraryLinks">'+badgeButton('codex','book','영웅 도감')+badgeButton('deckEdit','helmet','덱 편성')+badgeButton('links','bolt','차원 연계')+badgeButton('mapSelect','map','전장 선택')+'</div></div>'+
  '<div class="homeBand"><div><div class="bandLabel"><b>출전 덱</b> <small>영웅 '+R.deck_size+'명</small></div><div class="lineup"></div></div>'+
  '<div><div class="bandLabel"><b>새 전투 전장</b><small>최고 '+profile.best[map]+'웨이브</small></div><button id="fieldCard"><span>'+themes[map][0]+'　›</span></button></div></div>'+

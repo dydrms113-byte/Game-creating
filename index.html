@@ -115,6 +115,23 @@ nav .ready{box-shadow:0 0 .8cqw #49dbff66,inset 0 1px #94efff}
 #mixHint{display:block;white-space:normal;word-break:keep-all;margin-top:.7cqw;font-size:.87cqw;line-height:1.45;color:#bed2df;font-weight:normal}
 #soundTools output{float:right;color:white}
 #mixPanel input{display:block;width:100%;accent-color:#6cefff;margin:.6cqw 0 0}
+header #route{display:grid;gap:.28cqw;color:var(--accent);font-size:1.04cqw;padding:.24cqw .55cqw;background:#091a2c;border:1px solid #315579;box-shadow:none}
+#track i.seal:not(.done){background:#c192fb;height:.45cqw;border-radius:1cqw}
+.campaign{display:block;width:46cqw;padding:.8cqw 1cqw;color:#e8f2fa}
+.campaign small{font-size:1cqw;letter-spacing:.08em;color:#99dffc}
+.campaign h2{margin:.6cqw 0 1.65cqw;font-size:2.2cqw}
+.campaign ol{display:flex;padding:0;margin:0;list-style:none;font-size:1cqw;color:#98afc8}
+.campaign li{flex:1;display:grid;gap:.6cqw;justify-items:center;position:relative}
+.campaign li:not(:last-child):before{content:"";position:absolute;top:1.24cqw;left:50%;width:100%;height:.14cqw;background:#41536b}
+.campaign li.cleared:before{background:#5cc4c4}
+.campaign li b{position:relative;display:grid;place-items:center;width:3.7cqw;height:2.6cqw;background:#112436;border:1px solid #506580;border-radius:.55cqw;font-size:1.2cqw}
+.campaign .cleared{color:#76efdc}
+.campaign .cleared b{background:#134345;border-color:#52cfc2}
+.campaign .target{color:#ffdb85}
+.campaign .target b{background:#493923;border-color:#fdc767}
+.campaign p{margin:1.5cqw 0;word-break:keep-all}
+.campaign .choices{display:flex;justify-content:center;gap:.7cqw;margin-top:1.6cqw}
+.campaign button{min-width:9cqw;padding:.75cqw 1.4cqw}
 
 #lobby{position:absolute;inset:0;overflow:hidden;background:#071728;color:#effbff;font-size:1.12cqw;isolation:isolate}
 #lobby[hidden]{display:none}
@@ -1182,7 +1199,8 @@ function buildHUD(){
  $('#status').innerHTML='<div class="stat gate">'+glyph('core')+'<span>코어 <b id="life"></b><i></i></span></div>'+
  '<div class="stat wallet">'+glyph('coin')+'<b id="coins"></b></div>'+
  '<div class="stat reserve">'+glyph('helmet')+'대기 <b id="reserve"></b></div>'+
- '<div class="waves"><b id="waveTitle"></b><div id="track"></div></div>'
+ '<button class="waves" id="route" title="원정 진행 경로 보기"><b id="waveTitle"></b><span id="track"></span></button>'
+ $('#route').onclick=()=>{if(!over&&$('#veil').hidden)campaignPanel()}
  $('#ascend').innerHTML=glyph('seal')+'초월 <b></b>'
  $('#return').innerHTML=glyph('back')+'회수'
  $('#book').innerHTML=glyph('book')+'영웅 선택'
@@ -1208,7 +1226,7 @@ function updateStatus(){
  $('#coins').textContent=gold
  $('#reserve').textContent=stock
  $('#waveTitle').textContent=(expedition?'원정 ':'웨이브 ')+wave+' / '+maxWave()
- $('#track').innerHTML=Array.from({length:maxWave()},(_,i)=>'<i class="'+(i<wave?'done ':'')+(bossWave(i+1)?'boss':'')+'"></i>').join('')
+ $('#track').innerHTML=Array.from({length:maxWave()},(_,i)=>'<i class="'+(i<wave?'done ':'')+(bossWave(i+1)?'boss':sealWaves.includes(i+1)?'seal':'')+'"></i>').join('')
  $('#ascend b').textContent=seals
  $('#ascend').classList.toggle('lit',seals>0&&gold>=price&&units.some(u=>u.h&&!u.ascended))
  $('#return').disabled=!selected||selected.ascended||playing||paused
@@ -4750,11 +4768,12 @@ function showHome(){
  const s=profile.run,map=profile.map
  const progress=activeRun?(playing?wave+'웨이브 교전 중':progressText(wave)):s?progressText(s.wave):''
  const resume=activeRun||!!s
+ const launchText=activeRun?'이어하기':!s?'출전 준비':s.wave===15?'원정 결과':s.wave===R.waves&&!s.expedition?'초월 원정 진입':s.expedition?'원정 이어하기':'이어하기'
  $('#hall').innerHTML='<div class="homeTop">'+badgeButton('records','archive','기록 · 저장')+'</div>'+
  '<div class="brand"><div class="ornament">'+glyph('orbit')+' 리프트 워치 <i></i> 차원 방어전</div><h1>RIFT<span>WATCH</span></h1>'+
- '<div class="mainChoice">'+badgeButton('launch','play',resume?'이어하기':'출전 준비','gold')+
+ '<div class="mainChoice">'+badgeButton('launch','play',launchText,'gold')+
  (resume?'<button id="another">새 전투</button>':'')+'</div>'+
- (resume?'<div class="saveLine">'+themes[activeRun?stage:s.stage][0]+'　·　'+progress+'　·　코어 '+(activeRun?hp:s.hp)+' / 20</div>':'')+
+ (resume?'<div class="saveLine">'+themes[activeRun?stage:s.stage][0]+'　·　'+((activeRun?expedition:s.expedition)?'원정 ':'')+progress+'　·　코어 '+(activeRun?hp:s.hp)+' / 20</div>':'')+
  '<div class="libraryLinks">'+badgeButton('codex','book','영웅 도감')+badgeButton('deckEdit','helmet','덱 편성')+badgeButton('links','bolt','차원 연계')+badgeButton('mapSelect','map','전장 선택')+'</div></div>'+
  '<div class="homeBand"><div><div class="bandLabel"><b>출전 덱</b> <small>영웅 '+R.deck_size+'명</small></div><div class="lineup"></div></div>'+
  '<div><div class="bandLabel"><b>새 전투 전장</b><small>최고 '+profile.best[map]+'웨이브</small></div><button id="fieldCard"><span>'+themes[map][0]+'　›</span></button></div></div>'+
@@ -4852,6 +4871,52 @@ function quickDeck(){
  byId('allHeroes',()=>gallery(0));byId('backField',closeBook)
 }
 byId('home',openLobby)
+
+// A checkpoint stores completed waves. While fighting, wave is the one in progress.
+function campaignPanel(result=null,reward=''){
+ const win=result===true,failed=result===false
+ const cleared=failed||playing&&!win?Math.max(0,wave-1):wave
+ const title=failed?'코어가 파괴되었습니다':win?(expedition?'초월 원정 완수':'차원 방어 성공'):'방어전과 초월 원정'
+ const heroes=units.filter(u=>u.h)
+ const stops=[
+  ...sealWaves.map(n=>[n,'초월 인장']),
+  ...R.boss_waves.map(n=>[n,n===R.waves?'원정 개방':'마왕']),
+  [15,'심연 마왕']
+ ].sort((a,b)=>a[0]-b[0])
+ const target=stops.find(([n])=>n>cleared)
+ const route=stops.map(([n,label])=>{
+  const state=n<=cleared?'cleared':n===target?.[0]?'target':''
+  return '<li class="'+state+'"><b>'+(n<=cleared?'✓ ':'')+n+'</b>'+label+'</li>'
+ }).join('')
+ const saved=profile.run
+ const retry=failed&&activeRun&&saved&&saved.stage===stage&&saved.wave===cleared&&saved.expedition===expedition
+ const objective=failed?(retry?wave+'웨이브 시작 전으로 돌아가 병력을 다시 편성할 수 있습니다.':'로비에서 저장한 전장을 확인하세요.'):
+  win?(expedition?'심연 마왕을 막고 15개 웨이브를 모두 방어했습니다.':'현재 병력과 코어 체력으로 11~15웨이브에 도전할 수 있습니다.'):
+  expedition?'15웨이브의 심연 마왕은 두 번 장벽을 펼칩니다. 궁극기를 남겨 두세요.':
+  '3·6·9웨이브 방어로 인장을 얻습니다. 준비 중에 영웅과 인장 1개, '+price+' G로 초월하세요.'
+ const action=result===null?'<button id="fieldBack" class="gold">전장으로</button>':
+  (retry?'<button id="retryWave" class="gold">'+wave+'웨이브 재도전</button>':
+   win&&!expedition?'<button id="continue" class="gold">초월 원정 · 11~15 웨이브 ▸</button>':'')+
+  '<button id="endHome" class="'+(win&&expedition?'gold':'')+'">로비로</button>'
+ $('#veil').hidden=false
+ $('article').innerHTML='<section class="campaign"><small>'+themes[stage][0]+'　 /　'+(expedition?'초월 원정':'차원 방어전')+'　 ·　'+cleared+' / 15 완료</small>'+
+  '<h2>'+title+'</h2><ol>'+route+'</ol><p>'+objective+'</p>'+
+  '<div class="stats"><span>코어 <b>'+hp+' / '+R.gate_hp+'</b></span><span>영웅 <b>'+heroes.length+'</b></span><span>초월 <b>'+heroes.filter(u=>u.ascended).length+'</b></span><span>보유 인장 <b>'+seals+'</b></span><span>금화 <b>'+gold+'</b></span></div>'+
+  (reward?'<p>'+reward+'</p>':'')+'<div class="choices">'+action+'</div></section>'
+ if(result===null){
+  byId('fieldBack',()=>{closeBook();$('#route').focus()})
+  $('#fieldBack').focus()
+ }else{
+  byId('endHome',()=>{activeRun=false;openLobby()})
+  if(retry)byId('retryWave',()=>startRun(saved))
+  if(win&&!expedition)byId('continue',advance)
+ }
+}
+function finish(win,reward=''){
+ over=true
+ if(win)showLastFall()
+ campaignPanel(win,reward)
+}
 
 const $=s=>document.querySelector(s), canvas=$('canvas'),ctx=canvas.getContext('2d')
 let c=ctx,seed=77
@@ -4999,19 +5064,6 @@ $('#go').onclick=()=>{
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
  checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
  tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
-}
-function finish(win,reward=''){
- over=true;$('#veil').hidden=false
- if(win)showLastFall()
- $('article').innerHTML='<strong>'+(win?'차원 방어 성공':'코어가 파괴되었습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
- if(reward)$('article p').insertAdjacentHTML('afterend','<p>'+reward+'</p>')
- $('article button').onclick=()=>startRun(null,stage)
- $('article').insertAdjacentHTML('beforeend',' <button id="endHome">로비</button>')
- $('#endHome').onclick=()=>{activeRun=false;openLobby()}
- if(win&&!expedition){
- $('article').insertAdjacentHTML('beforeend',' <button id="continue" class="mint">초월 원정 · 11~15 웨이브 ▸</button>')
- $('#continue').onclick=advance
- }
 }
 function spawn(){
  let path=paths[serial++%3],boss=count===1&&bossWave(wave),fast=!boss&&serial%4===0
@@ -5163,7 +5215,7 @@ function draw(){
  if(f.compact&&!f.cancelled&&units.includes(f.unit))localRitual(f,clamp01((time-f.start)/f.dur))
  continue
  }
- if(f.fall||f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
+ if(f.fall||f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start||time-f.start>=f.dur)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
  if(f.dust)footfall(f,k)

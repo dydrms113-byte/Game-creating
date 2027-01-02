@@ -145,19 +145,6 @@ $('#go').onclick=()=>{
  checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=9+wave*3;spawnAt=time;refresh()
  tip(bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
-function finish(win,reward=''){
- over=true;$('#veil').hidden=false
- if(win)showLastFall()
- $('article').innerHTML='<strong>'+(win?'차원 방어 성공':'코어가 파괴되었습니다')+'</strong><p>웨이브 '+wave+' / '+maxWave()+'　·　생존 영웅 '+units.filter(u=>u.t===2).length+'명</p><button class="gold">다시 도전</button>'
- if(reward)$('article p').insertAdjacentHTML('afterend','<p>'+reward+'</p>')
- $('article button').onclick=()=>startRun(null,stage)
- $('article').insertAdjacentHTML('beforeend',' <button id="endHome">로비</button>')
- $('#endHome').onclick=()=>{activeRun=false;openLobby()}
- if(win&&!expedition){
- $('article').insertAdjacentHTML('beforeend',' <button id="continue" class="mint">초월 원정 · 11~15 웨이브 ▸</button>')
- $('#continue').onclick=advance
- }
-}
 function spawn(){
  let path=paths[serial++%3],boss=count===1&&bossWave(wave),fast=!boss&&serial%4===0
  let life=Math.round((24+wave*9+wave*wave*4)*(boss?11:fast?.63:1))
@@ -308,7 +295,7 @@ function draw(){
  if(f.compact&&!f.cancelled&&units.includes(f.unit))localRitual(f,clamp01((time-f.start)/f.dur))
  continue
  }
- if(f.fall||f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start)continue
+ if(f.fall||f.invoke||f.pet||f.sigil||f.number||f.finale||time<f.start||time-f.start>=f.dur)continue
  let [x,y]=f.pos,k=(time-f.start)/f.dur,col=f.color
  c.save();c.globalAlpha=1-k*k
  if(f.dust)footfall(f,k)
