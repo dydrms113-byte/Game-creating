@@ -18,3 +18,4 @@
 - 특별전 두 맵은 battlefields.js에서 독립된 경로와 배치 지점을 생성한다. 용암 봉인진(art/caldera.png)은 중앙 보스 순환과 돌진 경고선, 천공 쌍교(art/skybridge.png)는 양방향 진격과 실제 AI 사격 표시가 있다. 원정 D.slots, D.paths는 건드리지 않는다. 최신 시연은 python3 arena_test.py /workspace/Rift-Watch-New-Maps.mp4 이다. 조별 난이도 조정은 남아 있다.
 
 - 영웅 그림체 기준은 2317e6b의 큰 얼굴과 짧은 팔다리, 귀여운 표정, 맵에 어울리는 색감이다. 나폴레옹 등 5명의 일반형과 초월형을 이 버전으로 복원했다. 이후 개선은 얼굴 크기와 기존 비율을 유지하고 갑옷 장식과 화질에 집중한다.
+- SD 원화의 비율과 실루엣은 유지한다. regalia.js에서 21명 양쪽 형태의 명암 경계와 금속 반사를 보정한다. 나폴레옹·이순신·관우·테슬라·프랑켄슈타인의 장비는 240px 좌표로 덧그린다. 나폴레옹과 이순신은 공격 자세별 좌표도 사용한다. rig.js는 기기 픽셀에 맞춰 이중 보간을 줄인다. python3 build.py 후 python3 detail_test.py /workspace/Rift-Watch-HD 로 장비와 1배·2.5배 전투 화면을 확인한다.

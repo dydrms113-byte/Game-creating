@@ -79,6 +79,7 @@ function sprite(id,phase,n){
  const g=cv.getContext('2d',{willReadFrequently:true})
  g.imageSmoothingQuality='high'
  tile(g,id,0,0,n,n,false,phase)
+ finishGear(g,id,n,phase)
  const result=bakeSurface(g,n)
  sprites.set(key,result)
  return result

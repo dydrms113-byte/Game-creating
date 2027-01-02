@@ -200,6 +200,18 @@ function riggedPose(u,id,size,state,pose){
  if(!cell.pixels)cell.pixels=cell.cv.getContext('2d').getImageData(0,0,n,n).data
  const mesh=skinMesh(cell.pixels,n,pad,rig,bones)
  const cv=litSurface(u,id,phase,span,mesh)
+ // The mesh is already filtered. At native size blit it exactly once
+ // on the device pixel grid, including when the character faces left.
+ const m=c.getTransform()
+ if(!m.b&&!m.c&&Math.abs(size*m.a)<=512&&m.d>0){
+  const sign=Math.sign(m.a)
+  const x=Math.round(m.e-sign*span/2)
+  const y=Math.round(m.f-n*(1-floorAt(phase,id))-pad)
+  c.save();c.setTransform(sign,0,0,1,x,y)
+  c.drawImage(cv,0,0,span,span,0,0,span,span)
+  c.restore()
+  return
+ }
  const side=span*size/n
  c.drawImage(cv,0,0,span,span,-side/2,-size*(1-floorAt(phase,id))-size*pad/n,side,side)
 }

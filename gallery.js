@@ -55,10 +55,25 @@ function tile(g,id,x,y,w,h,map=false,pose='s'){
  const sw=im.width/n,sh=im.height/rows,pad=map?3:1
  g.drawImage(im,id%n*sw+pad,Math.floor(id/n)%rows*sh+pad,sw-pad*2,sh-pad*2,x,y,w,h)
 }
+const portraitCache=new Map()
+function heroCard(g,id,n){
+ const key=id+':'+n
+ if(!portraitCache.has(key)){
+  const cv=document.createElement('canvas')
+  cv.width=cv.height=n
+  const ink=cv.getContext('2d',{willReadFrequently:true})
+  ink.imageSmoothingQuality='high'
+  tile(ink,id,0,0,n,n)
+  finishGear(ink,id,n,'s')
+  portraitCache.set(key,cv)
+ }
+ g.drawImage(portraitCache.get(key),0,0)
+}
 function portrait(id,map=false){
  const cv=document.createElement('canvas')
  cv.width=360;cv.height=map?202:360
  if(map&&id===orbital)cv.getContext('2d').drawImage(sheets.orbit,0,0,cv.width,cv.height)
+ else if(!map&&(id<21||id>=48))heroCard(cv.getContext('2d'),id,360)
  else tile(cv.getContext('2d'),id,0,0,cv.width,cv.height,map)
  return cv
 }
