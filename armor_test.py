@@ -16,7 +16,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
     prefix=Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/armor')
     import base64
     root=prefix
-    for ids,label,suffix in [([2,9,10],'무사시　여포　제우스',''),([11,8,13],'아테나　잔다르크　토르','-guardians')]:
+    checked=set()
+    for ids,label,suffix in [([2,9,10],'무사시　여포　제우스',''),([11,8,13],'아테나　잔다르크　토르','-guardians'),
+                             ([4,5,6],'에디슨　장영실　제갈량','-arts'),
+                             ([12,14,15],'아폴론　아누비스　손오공','-myth'),
+                             ([16,17,18],'전우치　미카엘　청룡','-sky'),
+                             ([19,1,3],'멀린　테슬라　관우','-magic'),
+                             ([20,7,0],'프랑켄슈타인　나폴레옹　이순신','-lead')]:
+        checked.update(ids)
         prefix=Path(str(root)+suffix)
         data=run("""ids=>{
           const cv=document.createElement('canvas')
@@ -83,6 +90,28 @@ with ThreadingHTTPServer(('127.0.0.1',0),Build) as server, sync_playwright() as 
           return sheet.toDataURL()
         }""",ids)
         Path(str(prefix)+'-cards.png').write_bytes(base64.b64decode(cards.split(',')[1]))
+    assert checked==set(range(21))
+    # Full roster, using the same cached cards as the in-game codex.
+    sheet=run("""()=>{
+      const cv=document.createElement('canvas')
+      cv.width=1680;cv.height=876
+      const g=cv.getContext('2d')
+      g.fillStyle='#0a1526';g.fillRect(0,0,cv.width,cv.height)
+      g.textAlign='center'
+      for(let i=0;i<21;i++){
+        const x=i%7*240,y=Math.floor(i/7)*292
+        const grad=g.createLinearGradient(x,y,x,y+282)
+        grad.addColorStop(0,'#1d3353');grad.addColorStop(1,'#101f34')
+        g.fillStyle=grad;g.beginPath();g.roundRect(x+4,y+4,232,284,12);g.fill()
+        g.drawImage(portrait(i+48),x+8,y+6,224,224)
+        g.fillStyle='#ffdf91';g.font='bold 21px system-ui'
+        g.fillText(D.heroes[i].name,x+120,y+251)
+        g.fillStyle='#b1d8f1';g.font='16px system-ui'
+        g.fillText(ascensions[i][0],x+120,y+275)
+      }
+      return cv.toDataURL()
+    }""")
+    Path(str(root)+'-roster.png').write_bytes(base64.b64decode(sheet.split(',')[1]))
     t.emulate_media(reduced_motion='reduce')
     assert run("""()=>{
       function capture(clock){

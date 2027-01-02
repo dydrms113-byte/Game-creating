@@ -1,7 +1,36 @@
+// Coordinates in a 90px pose proof, in atlas phase order, then drive.
+// The focus can be a tool, a clasp, a shoulder guard or a mount's harness.
+const relicPositions={
+ 4:[[49,55],[44,53],[24,42],[39,44],[39,46]],
+ 52:[[25,58],[28,55],[22,57],[24,57]],
+ 5:[[67,36],[58,44],[70,40],[65,63],[71,44]],
+ 53:[[51,64],[58,14],[76,26],[55,62]],
+ 6:[[58,44],[58,43],[66,47],[57,69],[70,41]],
+ 54:[[55,49],[51,39],[68,41],[54,57]],
+ 12:[[36,39],[31,41],[37,42],[41,46],[43,47]],
+ 60:[[49,48],[55,49],[45,48],[43,54]],
+ 14:[[50,54],[50,58],[40,52],[45,52],[50,55]],
+ 62:[[48,55],[42,52],[41,57],[39,56]],
+ 15:[[39,40],[45,57],[46,47],[43,53],[43,57]],
+ 63:[[44,43],[42,46],[43,50],[43,51]],
+ 16:[[45,55],[47,59],[40,53],[47,59],[47,53]],
+ 64:[[40,50],[45,46],[38,50],[43,55]],
+ 17:[[40,38],[40,46],[45,47],[44,45],[43,48]],
+ 65:[[51,54],[50,54],[44,55],[46,61]],
+ 18:[[42,48],[36,44],[44,45],[44,53],[42,51]],
+ 66:[[62,49],[64,47],[55,49],[60,54]],
+ 19:[[51,52],[47,61],[38,56],[44,63],[43,60]],
+ 67:[[49,67],[50,68],[38,63],[46,66]],
+ 1:[null,[41,51],[30,43],[30,50],[44,49]],
+ 49:[null,[43,51],[35,52],[46,56]],
+ 3:[null,[39,40],[32,44],[44,50],[40,42]],
+ 51:[null,[42,37],[38,39],[38,33]],
+ 20:[null,[36,44],[37,39],[40,52],[43,44]],
+ 68:[null,[63,52],[38,53],[52,52]]
+}
 // Equipment coordinates are measured on 240px idle portraits. The same layer
 // is baked into the idle mesh, so every ornament follows its underlying cloth.
 function insignia(g,id,n,phase){
- if(![0,1,2,3,7,8,9,10,11,13,20,48,49,50,51,55,56,57,58,59,61,68].includes(id))return
  g.save()
  g.scale(n/240,n/240)
  g.globalCompositeOperation='source-atop'
@@ -42,6 +71,46 @@ function insignia(g,id,n,phase){
   m.addColorStop(0,'#ffffff');m.addColorStop(.38,col);m.addColorStop(1,'#23122c')
   path('M-7 0A7 7 0 1 0 7 0A7 7 0 1 0 -7 0',m)
   g.restore()
+ }
+ const anchor=relicPositions[id]?.[phase==='drive'?4:phaseColumn[phase]]
+ if(anchor){
+  const hero=id%48,asc=id>=48
+  const colour=auras[hero+48].ink
+  g.scale(8/3,8/3);g.translate(...anchor)
+  if(!asc)g.scale(.86,.86)
+  const rim=gold(-5,10)
+  function spokes(n,shape){
+   g.save()
+   for(let i=0;i<n;i++){
+    path(shape,rim,'#552817',.38)
+    g.rotate(2*Math.PI/n)
+   }
+   g.restore()
+  }
+  if(hero===4){
+   spokes(8,'M-1 -3V-6H1V-3Z')
+   jewel(0,0,4.4,colour)
+  }else if(hero===5||hero===6){
+   spokes(hero===5?4:6,hero===5?'M0 -7L1.4 -2H-1.4Z':'M0 -1 Q-4 -5 0 -6 Q4 -5 0 -1')
+   jewel(0,0,2.7,colour)
+  }else if(hero===14){
+   path('M-6 0Q0 -6 6 0Q0 6 -6 0 M0 3V6L3 3',rim,'#472619',.7)
+   jewel(0,0,2.4,colour)
+  }else if(hero===16||hero===19){
+   path('M0 -6L4 0 0 6 -4 0Z','#532052',rim,1.1)
+   path('M0 -4L1 -1 3 0 1 1 0 4 -1 1 -3 0 -1 -1Z',colour,'#fff4ce',.4)
+  }else if(hero===18||hero===15||hero===17){
+   for(const side of [-1,1]){
+    g.scale(side,1)
+    path('M0 0L-7 -4 -5 -1 -7 -1 -2 3 0 2Z',rim,'#5a321c',.55)
+    g.scale(side,1)
+   }
+   jewel(0,0,3.2,hero===15?red:colour)
+  }else{
+   star(0,0,4.6,colour)
+  }
+  g.restore()
+  return
  }
  // Shield rims, pauldrons and hammer heads in the 180px pose proof.
  const guardianFit={
