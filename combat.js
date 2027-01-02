@@ -244,7 +244,7 @@ function moveEnemy(e,dt){
  if(e.life<=0)return
  const push=Math.min(e.push||0,dt*260)
  e.push=(e.push||0)-push
- const travel=dt*e.v*(e.prep?.38:time<e.chargeUntil?2.6:time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
+ const travel=dt*e.v*(e.prep?.38:time<e.chargeUntil?2.6:time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?(e.festival&&stage===14?.725:.45):1)
  advanceFeet(e,travel,push)
  e.left=Math.min(e.path.total,e.left+push-travel)
 }

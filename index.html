@@ -246,6 +246,30 @@ article .lineup{width:78cqw}
 #chosen>div{flex:1}
 #chosen .invasion{font-size:1.02cqw;color:#caf1fb;margin-top:.2cqw}
 #chosen button{white-space:nowrap}
+.homeTop,.marketFoot{display:flex;align-items:center;gap:.72cqw}
+#lobby #shop{color:#ffdf94}
+.marketFoot{justify-content:space-between;margin-top:1.2cqw;color:#c3dae8}
+.festivals,.shelf{display:grid;gap:1.1cqw;grid-template-columns:repeat(4,1fr)}
+.festivalCard,.ware{border:1px solid #456582;background:linear-gradient(145deg,#172f46,#0a1728);border-radius:.85cqw;overflow:hidden}
+.festivalArt{height:15cqw;position:relative;background:#062039}
+.festivalArt canvas:first-child{width:100%;height:100%;object-fit:cover}
+.festivalArt canvas:nth-child(2){position:absolute;width:10cqw;bottom:-1.3cqw;right:.3cqw;filter:drop-shadow(0 .3cqw .5cqw #000b)}
+.festivalArt b{position:absolute;top:.8cqw;left:.8cqw;background:#061225de;padding:.32cqw .64cqw;border-radius:.45cqw;color:var(--tint)}
+.festivalBody{padding:1.4cqw;font-size:1cqw;color:#c8dbe8}
+.festivalBody h3,.ware h3{margin:0 0 .45cqw;font-size:1.55cqw;color:var(--tint)}
+.festivalBody hr{border:0;border-top:1px solid #415568;margin:1cqw 0}
+.festivalBody strong{font-size:1.04cqw;color:#fafafa}
+.festivalBody p{margin:.3cqw 0;height:3.7cqw;word-break:keep-all}
+.festivalBody b,.earn b{color:#ffda86}
+.festivalBody button{display:block;width:100%;margin-top:1cqw}
+.earn{color:#d7e2f2;margin-bottom:1.3cqw}
+.shelf{grid-template-columns:repeat(3,1fr)}
+.ware{display:grid;grid-template-columns:5cqw 1fr;align-items:center;padding:1.3cqw;column-gap:.9cqw}
+.ware.worn{border-color:#81efcd;box-shadow:inset 0 0 1.6cqw #42ddc11f}
+.ware p,.ware button{grid-column:1/-1}
+.ware p{margin:.8cqw 0;color:#d3e6f6}
+.emblem{display:grid;place-items:center;height:5cqw;border-radius:50%;background:#081528;box-shadow:inset 0 0 1cqw #529be24a;color:var(--tint)}
+.emblem svg{width:3cqw;height:3cqw;filter:drop-shadow(0 0 .44cqw currentColor)}
 
 </style><main><canvas width="1440" height="810"></canvas>
 <header><button id="home" aria-label="로비" title="로비로 이동">⌂</button><button class="gold" id="region">전장 · 궤도 기지 ▾</button><span id="status"></span><button id="ascend" title="3·6·9 웨이브 방어로 초월 인장 획득">✦ 초월 0</button><button id="zoom" title="버튼 또는 휠로 확대 · 드래그로 이동">확대 1×</button><button id="return" disabled>회수</button><div id="soundTools"><button id="sound">소리 끔</button><div id="mixPanel"><label>전체 효과음 <output id="volumeValue"></output><input type="range" id="volume" min="0" max="100" aria-label="전체 효과음 음량"></label>
@@ -4248,7 +4272,7 @@ function moveEnemy(e,dt){
  if(e.life<=0)return
  const push=Math.min(e.push||0,dt*260)
  e.push=(e.push||0)-push
- const travel=dt*e.v*(e.prep?.38:time<e.chargeUntil?2.6:time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?.45:1)
+ const travel=dt*e.v*(e.prep?.38:time<e.chargeUntil?2.6:time<e.rush?1.5:1)*(time<e.stun?0:time<e.slow?(e.festival&&stage===14?.725:.45):1)
  advanceFeet(e,travel,push)
  e.left=Math.min(e.path.total,e.left+push-travel)
 }
@@ -4418,7 +4442,7 @@ function gallery(tab=0){
  action(playing?'교전 중 전장 변경 불가':t[0]+'에서 시작',()=>{goal=i;chooseStage(homes[i])},playing)
  }
  if(map){
- info.insertAdjacentHTML('beforeend','<small>'+(festivalStage(i)?(i===seasonal?'축제 진행 중 · 보너스 +6 G':'연습 개방 · 시즌 중 +6 G'):i===orbital?'모든 시대의 영웅이 모이는 곳':D.heroes.filter(v=>homes[v.id]===i).map(v=>v.name).join(' · '))+'</small>')
+ info.insertAdjacentHTML('beforeend','<small>'+(festivalStage(i)?(i===seasonal?'축제 진행 중 · 보너스 +6 G':'상시 도전 · 시즌 중 +6 G'):i===orbital?'모든 시대의 영웅이 모이는 곳':D.heroes.filter(v=>homes[v.id]===i).map(v=>v.name).join(' · '))+'</small>')
  info.insertAdjacentHTML('beforeend','<small>초월 원정 · '+invasionText(i)+'</small>')
  action(playing?'웨이브 종료 후 이동':'이 전장으로 이동',()=>chooseStage(i),playing)
  }
@@ -4434,7 +4458,7 @@ function gallery(tab=0){
 function chooseStage(i){
  if(playing||!ready)return
  stage=i;paintBoard();closeBook();refresh()
- tip(themes[i][0]+' · '+themes[i][2]+(festivalStage(i)&&seasonal!==i?' (연습 모드)':''))
+ tip(themes[i][0]+' · '+(festivalStage(i)?festivalGoal(i):themes[i][2]))
 }
 
 // All groups use stable integer IDs in saves and in the two-row relic atlas.
@@ -4618,10 +4642,108 @@ function linkClock(){
  if(el.textContent!==msg)el.textContent=msg
 }
 
+// Permanent IDs. Rewards are derived from saved achievements, never from a mutable balance.
+const milestones=[[3,10],[5,15],[10,25],[15,40]]
+const festivalMissions=[
+ {min:3,rule:'호박귀신의 체력 +20%',goal:'한 웨이브에 호박귀신 4마리 처치',met:()=>festivalKills>=4},
+ {min:5,rule:'등불 요괴의 이동 속도 +15%',goal:'적을 한 마리도 통과시키지 않고 방어',met:()=>!breached},
+ {min:6,rule:'눈사람은 둔화 효과를 절반만 받음',goal:'서로 다른 영웅 2명 이상 배치 후 방어',met:()=>new Set(units.filter(u=>u.h).map(u=>u.id)).size>=2},
+ {min:10,rule:'파도용은 등장 직후 1초간 가속',goal:'초월 영웅 1명 이상 배치 후 방어',met:()=>units.some(u=>u.ascended)}
+]
+const festivalPrize=35
+let festivalKills=0,breached=false
+const goods=[
+ {name:'지원 부대',price:10,icon:'helmet',text:'대기 병사 2명 추가',apply(){stock+=2}},
+ {name:'원정 금고',price:25,icon:'coin',text:'시작 금화 40 G 추가',apply(){gold+=40}},
+ {name:'선발대',price:40,icon:'swords',text:'덱 첫 영웅의 첫 고급 병사 배치',apply(){create(1,D.heroes[profile.deck[0]].elites[0],D.slots[20])}},
+ {name:'호박빛 불씨',price:20,color:'#ff9243'},
+ {name:'자수정 별빛',price:30,color:'#c48cff'},
+ {name:'비취 여명',price:40,color:'#54ffae'}
+]
+const emptyMarket=()=>({cleared:[],owned:[],kit:null,skin:null})
+const milestoneValue=n=>milestones.reduce((v,[w,amount])=>v+(n>=w?amount:0),0)
+function shards(p=profile){
+ const m=p.market
+ return p.best.reduce((v,n)=>v+milestoneValue(n),0)+m.cleared.length*festivalPrize-
+  m.owned.reduce((v,i)=>v+goods[i].price,0)
+}
+function validateMarket(p,unique){
+ if(!Object.hasOwn(p,'market'))p.market=emptyMarket()
+ const m=p.market
+ if(!m||!unique(m.owned,goods.length-1)||!unique(m.cleared,15)||
+  !m.cleared.every(i=>festivalStage(i)&&p.best[i]>=festivalMissions[i-12].min)||
+  !(m.kit===null||m.owned.includes(m.kit)&&!goods[m.kit].color)||
+  !(m.skin===null||m.owned.includes(m.skin)&&goods[m.skin].color)||shards(p)<0)throw Error('market')
+}
+function festivalGoal(i){
+ const m=festivalMissions[i-12]
+ return profile.market.cleared.includes(i)?'✓ 임무 완료':m.min+'웨이브 이상 · '+m.goal
+}
+function completeFront(){
+ const previous=profile.best[stage]
+ profile.best[stage]=Math.max(previous,wave)
+ let gain=milestoneValue(profile.best[stage])-milestoneValue(previous)
+ const mission=festivalMissions[stage-12]
+ let prefix='첫 방어'
+ if(mission&&!profile.market.cleared.includes(stage)&&wave>=mission.min&&mission.met()){
+  profile.market.cleared.push(stage)
+  gain+=festivalPrize
+  prefix=gain>festivalPrize?'첫 방어와 축제 임무':'축제 임무'
+ }
+ return gain?prefix+' · 별조각 +'+gain:''
+}
+function eventHall(){
+ pageFrame('이벤트 전장','상시 도전　 /　전장마다 임무 보상 1회　 ·　 별조각 '+shards(),
+  '<div class="festivals"></div><div class="marketFoot"><span>시즌 중에는 축제 몬스터를 처치할 때마다 6 G를 더 받습니다.</span>'+badgeButton('toShop','star','별조각 상점')+'</div>')
+ byId('toShop',shop)
+ festivalMissions.forEach((m,k)=>{
+  const i=12+k,done=profile.market.cleared.includes(i)
+  const card=document.createElement('div')
+  card.className='festivalCard'
+  card.style.setProperty('--tint',themes[i][3])
+  card.innerHTML='<div class="festivalArt"><b>'+(i===seasonal?'★ 시즌 진행 중':themes[i][1]+' 보너스')+'</b></div>'+
+   '<div class="festivalBody"><h3>'+themes[i][0]+'</h3><div>'+m.rule+'</div><hr><strong>'+m.min+'웨이브 이상</strong><p>'+m.goal+'</p>'+
+   '<b>'+(done?'✓ 수령 완료':'✦ 별조각 +'+festivalPrize)+'</b><button class="'+(done?'':'gold')+'">전투 시작</button></div>'
+  card.firstChild.prepend(portrait(i,true),portrait(44+k))
+  card.querySelector('button').onclick=()=>newCampaign(i)
+  $('.festivals').append(card)
+ })
+}
+function trade(i,buy){
+ const m=profile.market,item=goods[i],slot=item.color?'skin':'kit'
+ if(buy){
+  if(m.owned.includes(i)||shards()<item.price)return
+  m.owned.push(i)
+ }else if(!m.owned.includes(i))return
+ m[slot]=m[slot]===i?null:i
+ persist()
+ shop()
+}
+function shop(){
+ pageFrame('별조각 상점','보유 별조각　✦ '+shards(),
+  '<div class="earn">전장별 첫 방어 보상　'+milestones.map(([n,v])=>n+'웨이브 <b>+'+v+'</b>').join('　 ·　')+'　 /　축제 임무 <b>+'+festivalPrize+'</b></div>'+
+  '<div class="shelf"></div><div class="marketFoot"><span role="status">'+(saveIssue||'영구 소장 · 물자와 코어 외형은 각각 하나씩 장착합니다. 물자는 새 전투에만 적용됩니다.')+'</span>'+badgeButton('toEvents','map','이벤트 전장')+'</div>')
+ byId('toEvents',eventHall)
+ goods.forEach((item,i)=>{
+  const m=profile.market,owned=m.owned.includes(i),equipped=(item.color?m.skin:m.kit)===i
+  const card=document.createElement('div')
+  card.className='ware'+(equipped?' worn':'')
+  card.style.setProperty('--tint',item.color||'#ffd794')
+  card.innerHTML='<div class="emblem">'+glyph(item.icon||'star')+'</div><div><small>'+(item.color?'코어 외형':'출전 물자')+'</small><h3>'+item.name+'</h3></div>'+
+   '<p>'+(item.text||'전장 코어의 빛과 문양 색상 변경')+'</p><button data-item="'+i+'">'+
+   (equipped?'✓ 장착 중　·　해제':owned?'장착':'✦ '+item.price+'　구매')+'</button>'
+  const button=card.querySelector('button')
+  button.disabled=!owned&&shards()<item.price
+  if(!owned&&!button.disabled)button.className='gold'
+  button.onclick=()=>owned?trade(i,false):askLobby(item.name+' 구매','별조각 '+item.price+'개를 사용해 영구 소장하고 바로 장착합니다.<br>구매 후 잔액　✦ '+(shards()-item.price),()=>trade(i,true))
+  $('.shelf').append(card)
+ })
+}
+
 // One local campaign per browser origin. Never serialize effects or enemies.
 const saveKey='twilight-fortress:v1'
 const starter=[20,0,3,1,10,5,8,19]
-const freshProfile=()=>({version:2,deck:[...starter],map:orbital,mastery:links.map(()=>0),known:[],awakened:[],best:themes.map(()=>0),run:null})
+const freshProfile=()=>({version:2,market:emptyMarket(),deck:[...starter],map:orbital,mastery:links.map(()=>0),known:[],awakened:[],best:themes.map(()=>0),run:null})
 let profile=freshProfile(),activeRun=false,saveIssue='',blockedSave=false
 function decodeSave(raw){
  if(raw.length>64000)throw Error('size')
@@ -4637,6 +4759,7 @@ function decodeSave(raw){
  !Array.isArray(p.best)||p.best.length!==themes.length||!p.best.every(n=>int(n,15)))throw Error('profile')
  if(!Object.hasOwn(p,'mastery'))p.mastery=links.map(()=>0)
  if(!Array.isArray(p.mastery)||p.mastery.length!==links.length||!p.mastery.every(n=>int(n,12)))throw Error('mastery')
+ validateMarket(p,unique)
  const s=p.run
  if(s===null)return p
  if(!s||!int(s.stage,themes.length-1)||!int(s.goal,20)||!int(s.wave,15)||typeof s.expedition!=='boolean'||
@@ -4695,9 +4818,11 @@ function startRun(s=null,initialStage=profile.map){
  if(v.ascended)empower(u)
  Object.assign(u,{cd:v.cd,next:v.next,shots:v.shots,face:v.face,haste:v.haste})
  }
+ if(!s&&profile.market.kit!==null)goods[profile.market.kit].apply()
  activeRun=true
  leaveLobby();refresh()
  tip(s?'저장한 전장 복원 · '+themes[stage][0]+' · '+wave+'웨이브 방어 완료':'병사 모집  →  조합표에서 고급 병사 선택  →  빈자리 배치  →  영웅 합성')
+ if(!s&&festivalStage(stage))tip(themes[stage][0]+' · '+festivalGoal(stage))
  if(wave===maxWave())finish(true)
 }
 function exportProfile(){
@@ -4776,7 +4901,7 @@ function showHome(){
  const progress=activeRun?(playing?wave+'웨이브 교전 중':progressText(wave)):s?progressText(s.wave):''
  const resume=activeRun||!!s
  const launchText=activeRun?'이어하기':!s?'출전 준비':s.wave===15?'원정 결과':s.wave===R.waves&&!s.expedition?'초월 원정 진입':s.expedition?'원정 이어하기':'이어하기'
- $('#hall').innerHTML='<div class="homeTop">'+badgeButton('records','archive','기록 · 저장')+'</div>'+
+ $('#hall').innerHTML='<div class="homeTop">'+badgeButton('events','map','이벤트 전장')+badgeButton('shop','star','상점　'+shards())+badgeButton('records','archive','기록 · 저장')+'</div>'+
  '<div class="brand"><div class="ornament">'+glyph('orbit')+' 리프트 워치 <i></i> 차원 방어전</div><h1>RIFT<span>WATCH</span></h1>'+
  '<div class="mainChoice">'+badgeButton('launch','play',launchText,'gold')+
  (resume?'<button id="another">새 전투</button>':'')+'</div>'+
@@ -4787,6 +4912,7 @@ function showHome(){
  '<div class="saveNotice">'+(saveIssue||'준비 단계 자동 저장')+'</div>'
  byId('launch',()=>activeRun?leaveLobby():s?startRun(s):newCampaign())
  if(resume)byId('another',()=>newCampaign())
+ byId('events',eventHall);byId('shop',shop)
  byId('records',records);byId('codex',()=>library(false))
  byId('links',()=>linkGuide())
  byId('deckEdit',()=>library(true));byId('mapSelect',()=>maps());byId('fieldCard',()=>maps())
@@ -4846,7 +4972,7 @@ function maps(initial=profile.map){
  pageFrame('전장 선택','방어 성공 '+profile.best.filter(n=>n>=R.waves).length+' / '+themes.length+'　　초월 원정 완수 '+conquest()+' / '+themes.length,'<div id="mapGrid"></div><div id="chosen"></div>')
  function preview(i){
  Array.from($('#mapGrid').children).forEach((b,k)=>b.classList.toggle('picked',stageOrder[k]===i))
- const note=i===seasonal?'　축제 적 +6 G':festivalStage(i)?'　축제 연습':''
+ const note=i===seasonal?'　축제 적 +6 G':festivalStage(i)?'　이벤트 전장':''
  $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>'+note+'<div class="invasion">11~15웨이브　'+invasionText(i)+'</div></div>'+
   '<button id="chooseMap">전장 선택</button><button id="deployMap" class="gold">새 전투 시작</button>'
  byId('deployMap',()=>newCampaign(i))
@@ -4918,7 +5044,7 @@ function campaignPanel(result=null,reward=''){
  $('article').innerHTML='<section class="campaign"><small>'+themes[stage][0]+'　 /　'+(expedition?'초월 원정':'차원 방어전')+'　 ·　'+cleared+' / 15 완료</small>'+
   '<h2>'+title+'</h2><ol>'+route+'</ol><p>'+objective+'</p>'+
   '<div class="stats"><span>코어 <b>'+hp+' / '+R.gate_hp+'</b></span><span>영웅 <b>'+heroes.length+'</b></span><span>초월 <b>'+heroes.filter(u=>u.ascended).length+'</b></span><span>보유 인장 <b>'+seals+'</b></span><span>금화 <b>'+gold+'</b></span></div>'+
-  summary+(reward?'<p>'+reward+'</p>':'')+'<div class="choices">'+action+'</div></section>'
+  summary+(festivalStage(stage)?'<p>'+festivalGoal(stage)+'</p>':'')+(reward?'<p>'+reward+'</p>':'')+'<div class="choices">'+action+'</div></section>'
  if(result===null){
   byId('fieldBack',()=>{closeBook();$('#route').focus()})
   $('#fieldBack').focus()
@@ -5022,7 +5148,7 @@ function rune(x,y,col,gate=false){
  }
  }
  c.restore()
- if(gate)line([[x,y-35],[x+12,y-15],[x,y+5],[x-12,y-15]],2,'#ffe3a8','#66fbea')
+ if(gate)line([[x,y-35],[x+12,y-15],[x,y+5],[x-12,y-15]],2,'#ffe3a8',col)
  else oval(x,y-14,16,16,'#240e29aa')
 }
 const R=D.rules, units=[],enemies=[],fx=[],paths=D.paths.map(points=>{
@@ -5113,8 +5239,9 @@ $('#go').onclick=()=>{
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
+ festivalKills=0;breached=false
  checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=waveSize(wave);spawnAt=time;refresh()
- tip(expedition?'원정 '+wave+'　·　'+invasionText(stage,wave)+(bossWave(wave)?'　·　심연 마왕 출현':''):bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
+ tip(festivalStage(stage)&&!profile.market.cleared.includes(stage)?festivalGoal(stage)+'　·　별조각 +'+festivalPrize:expedition?'원정 '+wave+'　·　'+invasionText(stage,wave)+(bossWave(wave)?'　·　심연 마왕 출현':''):bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
 const waveSize=n=>9+n*3
 function spawn(){
@@ -5126,7 +5253,10 @@ function spawn(){
  const abyss=boss&&wave===15
  if(abyss)life=Math.round(life*1.6)
  if(wave>5)life=Math.round(life*(1+(wave-5)*(boss?.095:.068)))
- enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:festivalStage(stage)&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
+ const festival=festivalStage(stage)&&!boss&&serial%3===0
+ if(festival&&stage===12)life=Math.round(life*1.2)
+ const speedFactor=festival&&stage===13?1.15:1
+ enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival,rush:festival&&stage===15?time+1:0,life,max:life,v:(boss?43:fast?120:63+wave*2)*speedFactor,left:path.total,pos:path.points[0]})
  count--;spawnAt=time+(.78-wave*.033)*interval
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
@@ -5144,7 +5274,7 @@ function hit(e,d,color,kind='impact',from=null){
   e.nextSpark=time+.085
   fx.push({pos:center(e),color:incoming>d?'#83edff':color,start:time,dur:.21,sparks:true})
  }
- if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
+ if(e.life<=0){if(e.festival)festivalKills++;gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
 }
 function tick(dt){
  time+=dt
@@ -5152,7 +5282,7 @@ function tick(dt){
  for(let e of enemies){
  if(e.life<=0)continue
  encounter(e);moveEnemy(e,dt);if(e.life<=0)continue
- if(e.left<=0){e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
+ if(e.left<=0){breached=true;e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
  pathPosition(e)
  }
  enemies.sort((a,b)=>a.left-b.left)
@@ -5166,9 +5296,8 @@ function tick(dt){
  playing=false
  for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet||fx[i].link)fx.splice(i,1)
  for(const f of fx)if(f.finale)f.visualOnly=true
- const reward=awardLinks()
+ const reward=[awardLinks(),activeRun?completeFront():''].filter(Boolean).join('　·　')
  awardWave();gold+=R.wave_gold
- if(activeRun)profile.best[stage]=Math.max(profile.best[stage],wave)
  refresh()
  if(wave===maxWave())finish(true,reward)
  else if(reward)tip(reward+(sealWaves.includes(wave)?'　·　초월 인장 +1':'　·　방어 성공 +50 G'))
@@ -5237,7 +5366,7 @@ function draw(){
  c.fillRect(0,63,1440,590)
  }
  weather()
- rune(1342,382,'#34ebfb',true)
+ rune(1342,382,goods[profile.market.skin]?.color||'#34ebfb',true)
  for(let [x,y] of D.slots){
  let occupied=units.some(u=>u.pos[0]===x&&u.pos[1]===y)
  pedestal(x,y,occupied)

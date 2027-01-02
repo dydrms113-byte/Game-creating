@@ -33,7 +33,7 @@ function campaignPanel(result=null,reward=''){
  $('article').innerHTML='<section class="campaign"><small>'+themes[stage][0]+'　 /　'+(expedition?'초월 원정':'차원 방어전')+'　 ·　'+cleared+' / 15 완료</small>'+
   '<h2>'+title+'</h2><ol>'+route+'</ol><p>'+objective+'</p>'+
   '<div class="stats"><span>코어 <b>'+hp+' / '+R.gate_hp+'</b></span><span>영웅 <b>'+heroes.length+'</b></span><span>초월 <b>'+heroes.filter(u=>u.ascended).length+'</b></span><span>보유 인장 <b>'+seals+'</b></span><span>금화 <b>'+gold+'</b></span></div>'+
-  summary+(reward?'<p>'+reward+'</p>':'')+'<div class="choices">'+action+'</div></section>'
+  summary+(festivalStage(stage)?'<p>'+festivalGoal(stage)+'</p>':'')+(reward?'<p>'+reward+'</p>':'')+'<div class="choices">'+action+'</div></section>'
  if(result===null){
   byId('fieldBack',()=>{closeBook();$('#route').focus()})
   $('#fieldBack').focus()

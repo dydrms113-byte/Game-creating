@@ -53,7 +53,7 @@ function showHome(){
  const progress=activeRun?(playing?wave+'웨이브 교전 중':progressText(wave)):s?progressText(s.wave):''
  const resume=activeRun||!!s
  const launchText=activeRun?'이어하기':!s?'출전 준비':s.wave===15?'원정 결과':s.wave===R.waves&&!s.expedition?'초월 원정 진입':s.expedition?'원정 이어하기':'이어하기'
- $('#hall').innerHTML='<div class="homeTop">'+badgeButton('records','archive','기록 · 저장')+'</div>'+
+ $('#hall').innerHTML='<div class="homeTop">'+badgeButton('events','map','이벤트 전장')+badgeButton('shop','star','상점　'+shards())+badgeButton('records','archive','기록 · 저장')+'</div>'+
  '<div class="brand"><div class="ornament">'+glyph('orbit')+' 리프트 워치 <i></i> 차원 방어전</div><h1>RIFT<span>WATCH</span></h1>'+
  '<div class="mainChoice">'+badgeButton('launch','play',launchText,'gold')+
  (resume?'<button id="another">새 전투</button>':'')+'</div>'+
@@ -64,6 +64,7 @@ function showHome(){
  '<div class="saveNotice">'+(saveIssue||'준비 단계 자동 저장')+'</div>'
  byId('launch',()=>activeRun?leaveLobby():s?startRun(s):newCampaign())
  if(resume)byId('another',()=>newCampaign())
+ byId('events',eventHall);byId('shop',shop)
  byId('records',records);byId('codex',()=>library(false))
  byId('links',()=>linkGuide())
  byId('deckEdit',()=>library(true));byId('mapSelect',()=>maps());byId('fieldCard',()=>maps())
@@ -123,7 +124,7 @@ function maps(initial=profile.map){
  pageFrame('전장 선택','방어 성공 '+profile.best.filter(n=>n>=R.waves).length+' / '+themes.length+'　　초월 원정 완수 '+conquest()+' / '+themes.length,'<div id="mapGrid"></div><div id="chosen"></div>')
  function preview(i){
  Array.from($('#mapGrid').children).forEach((b,k)=>b.classList.toggle('picked',stageOrder[k]===i))
- const note=i===seasonal?'　축제 적 +6 G':festivalStage(i)?'　축제 연습':''
+ const note=i===seasonal?'　축제 적 +6 G':festivalStage(i)?'　이벤트 전장':''
  $('#chosen').innerHTML='<div><strong>'+themes[i][0]+'</strong>'+note+'<div class="invasion">11~15웨이브　'+invasionText(i)+'</div></div>'+
   '<button id="chooseMap">전장 선택</button><button id="deployMap" class="gold">새 전투 시작</button>'
  byId('deployMap',()=>newCampaign(i))

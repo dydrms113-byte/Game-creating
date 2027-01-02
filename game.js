@@ -51,7 +51,7 @@ function rune(x,y,col,gate=false){
  }
  }
  c.restore()
- if(gate)line([[x,y-35],[x+12,y-15],[x,y+5],[x-12,y-15]],2,'#ffe3a8','#66fbea')
+ if(gate)line([[x,y-35],[x+12,y-15],[x,y+5],[x-12,y-15]],2,'#ffe3a8',col)
  else oval(x,y-14,16,16,'#240e29aa')
 }
 const R=D.rules, units=[],enemies=[],fx=[],paths=D.paths.map(points=>{
@@ -142,8 +142,9 @@ $('#go').onclick=()=>{
  if(over)return
  if(!units.length)return tip('병사를 한 명 이상 배치한 뒤 전투를 시작하세요.')
  for(const u of units)if(u.ascended&&u.id===11)u.barrier=true
+ festivalKills=0;breached=false
  checkpoint();resetLinks();skipCeremony();wave++;playing=true;count=waveSize(wave);spawnAt=time;refresh()
- tip(expedition?'원정 '+wave+'　·　'+invasionText(stage,wave)+(bossWave(wave)?'　·　심연 마왕 출현':''):bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
+ tip(festivalStage(stage)&&!profile.market.cleared.includes(stage)?festivalGoal(stage)+'　·　별조각 +'+festivalPrize:expedition?'원정 '+wave+'　·　'+invasionText(stage,wave)+(bossWave(wave)?'　·　심연 마왕 출현':''):bossWave(wave)?'마지막에 마왕이 등장합니다. 궁극기를 준비하세요!':'코어를 지키세요!  ·  전투 중에도 모집과 합성이 가능합니다.')
 }
 const waveSize=n=>9+n*3
 function spawn(){
@@ -155,7 +156,10 @@ function spawn(){
  const abyss=boss&&wave===15
  if(abyss)life=Math.round(life*1.6)
  if(wave>5)life=Math.round(life*(1+(wave-5)*(boss?.095:.068)))
- enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival:festivalStage(stage)&&!boss&&serial%3===0,life,max:life,v:boss?43:fast?120:63+wave*2,left:path.total,pos:path.points[0]})
+ const festival=festivalStage(stage)&&!boss&&serial%3===0
+ if(festival&&stage===12)life=Math.round(life*1.2)
+ const speedFactor=festival&&stage===13?1.15:1
+ enemies.push({path,boss,warnAt:time+4,pulse:time+2.8,elite,abyss,phase:0,shield:0,fast,festival,rush:festival&&stage===15?time+1:0,life,max:life,v:(boss?43:fast?120:63+wave*2)*speedFactor,left:path.total,pos:path.points[0]})
  count--;spawnAt=time+(.78-wave*.033)*interval
 }
 function burst(pos,color,r,text=''){fx.push({pos,color,r,text,start:time,dur:text?.85:.36})}
@@ -173,7 +177,7 @@ function hit(e,d,color,kind='impact',from=null){
   e.nextSpark=time+.085
   fx.push({pos:center(e),color:incoming>d?'#83edff':color,start:time,dur:.21,sparks:true})
  }
- if(e.life<=0){gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
+ if(e.life<=0){if(e.festival)festivalKills++;gold+=R.kill_gold+(e.festival&&stage===seasonal?6:0);fall(e,color,kind,from);refresh()}
 }
 function tick(dt){
  time+=dt
@@ -181,7 +185,7 @@ function tick(dt){
  for(let e of enemies){
  if(e.life<=0)continue
  encounter(e);moveEnemy(e,dt);if(e.life<=0)continue
- if(e.left<=0){e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
+ if(e.left<=0){breached=true;e.life=0;hp=Math.max(0,hp-gateDamage(e));refresh();if(!hp)return finish(false);continue}
  pathPosition(e)
  }
  enemies.sort((a,b)=>a.left-b.left)
@@ -195,9 +199,8 @@ function tick(dt){
  playing=false
  for(let i=fx.length-1;i>=0;i--)if(fx[i].target||fx[i].pet||fx[i].link)fx.splice(i,1)
  for(const f of fx)if(f.finale)f.visualOnly=true
- const reward=awardLinks()
+ const reward=[awardLinks(),activeRun?completeFront():''].filter(Boolean).join('　·　')
  awardWave();gold+=R.wave_gold
- if(activeRun)profile.best[stage]=Math.max(profile.best[stage],wave)
  refresh()
  if(wave===maxWave())finish(true,reward)
  else if(reward)tip(reward+(sealWaves.includes(wave)?'　·　초월 인장 +1':'　·　방어 성공 +50 G'))
@@ -266,7 +269,7 @@ function draw(){
  c.fillRect(0,63,1440,590)
  }
  weather()
- rune(1342,382,'#34ebfb',true)
+ rune(1342,382,goods[profile.market.skin]?.color||'#34ebfb',true)
  for(let [x,y] of D.slots){
  let occupied=units.some(u=>u.pos[0]===x&&u.pos[1]===y)
  pedestal(x,y,occupied)

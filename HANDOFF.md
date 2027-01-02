@@ -13,3 +13,4 @@
 - 사용자 우선순위는 초월 모드 중심의 전체 진행 구조를 먼저 완성한 뒤 세부 연출을 조정하는 것이다. 검 타격음이 냄비처럼 울리고 단조롭다는 피드백은 보류 중이다. 변경 내용은 최신 실행본의 MP4로 보여 주고 GitHub 백업 브랜치와 실행용·소스 ZIP을 검증한다.
 - campaign.js에 웨이브 경로, 결과, 패배 후 직전 준비 단계 재도전이 있다. 기존 저장 형식 유지. python3 campaign_test.py /workspace/Rift-Watch-Campaign.mp4 로 시연과 검사를 재현한다.
 - 원정 11~15웨이브 전장별 출현 규칙 4종과 다음 미완수 전장 추천은 campaign.js, 진입은 lobby.js, 생성은 game.js에 있다. 궤도 기지와 1~10웨이브 규칙은 유지했다. 저장 형식은 그대로이며 profile.best로 완수 수를 집계한다. 최신 무음 시연은 python3 campaign_test.py /workspace/Rift-Watch-Fronts.mp4 로 만든다. 255개 조합의 생성 검사는 실제 난이도 검증과 별개다.
+- events.js에 축제 임무 4종, 전장별 첫 방어 보상, 별조각 상점과 장착이 있다. saves.js에서 이전 프로필에 빈 market을 붙인다. 별조각은 최고 기록과 완료 임무에서 영구 소장품 가격을 차감한 값이다. 기존 상품 ID와 가격 변경 시 마이그레이션 필요. 물자는 새 전투에만 적용한다. 최신 무음 시연은 python3 event_test.py /workspace/Rift-Watch-Festival.mp4 로 재현한다.

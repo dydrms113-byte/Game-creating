@@ -110,3 +110,27 @@ article .lineup{width:78cqw}
 #chosen>div{flex:1}
 #chosen .invasion{font-size:1.02cqw;color:#caf1fb;margin-top:.2cqw}
 #chosen button{white-space:nowrap}
+.homeTop,.marketFoot{display:flex;align-items:center;gap:.72cqw}
+#lobby #shop{color:#ffdf94}
+.marketFoot{justify-content:space-between;margin-top:1.2cqw;color:#c3dae8}
+.festivals,.shelf{display:grid;gap:1.1cqw;grid-template-columns:repeat(4,1fr)}
+.festivalCard,.ware{border:1px solid #456582;background:linear-gradient(145deg,#172f46,#0a1728);border-radius:.85cqw;overflow:hidden}
+.festivalArt{height:15cqw;position:relative;background:#062039}
+.festivalArt canvas:first-child{width:100%;height:100%;object-fit:cover}
+.festivalArt canvas:nth-child(2){position:absolute;width:10cqw;bottom:-1.3cqw;right:.3cqw;filter:drop-shadow(0 .3cqw .5cqw #000b)}
+.festivalArt b{position:absolute;top:.8cqw;left:.8cqw;background:#061225de;padding:.32cqw .64cqw;border-radius:.45cqw;color:var(--tint)}
+.festivalBody{padding:1.4cqw;font-size:1cqw;color:#c8dbe8}
+.festivalBody h3,.ware h3{margin:0 0 .45cqw;font-size:1.55cqw;color:var(--tint)}
+.festivalBody hr{border:0;border-top:1px solid #415568;margin:1cqw 0}
+.festivalBody strong{font-size:1.04cqw;color:#fafafa}
+.festivalBody p{margin:.3cqw 0;height:3.7cqw;word-break:keep-all}
+.festivalBody b,.earn b{color:#ffda86}
+.festivalBody button{display:block;width:100%;margin-top:1cqw}
+.earn{color:#d7e2f2;margin-bottom:1.3cqw}
+.shelf{grid-template-columns:repeat(3,1fr)}
+.ware{display:grid;grid-template-columns:5cqw 1fr;align-items:center;padding:1.3cqw;column-gap:.9cqw}
+.ware.worn{border-color:#81efcd;box-shadow:inset 0 0 1.6cqw #42ddc11f}
+.ware p,.ware button{grid-column:1/-1}
+.ware p{margin:.8cqw 0;color:#d3e6f6}
+.emblem{display:grid;place-items:center;height:5cqw;border-radius:50%;background:#081528;box-shadow:inset 0 0 1cqw #529be24a;color:var(--tint)}
+.emblem svg{width:3cqw;height:3cqw;filter:drop-shadow(0 0 .44cqw currentColor)}
